@@ -52,26 +52,37 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -82,6 +93,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.escapebranch.unfilter.core.theme.AppBorderRadius
 import com.escapebranch.unfilter.core.theme.AppDurations
+import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.theme.AppOpacity
 import com.escapebranch.unfilter.core.theme.AppShimmerColors
 import com.escapebranch.unfilter.core.theme.AppSpacing
@@ -89,9 +101,36 @@ import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.engine.AppActionsManager
 import com.escapebranch.unfilter.engine.AppIconLoader
 
+val LocalHazeState = compositionLocalOf<HazeState?> { null }
+
 /**
- * Draws a Flutter-equivalent BoxShadow beneath a composable without the harsh grey
- * edge artifacts of Material elevation shadows.
+ * Applies real backdrop blur via Haze over scrollable content when a [HazeState]
+ * is provided via [LocalHazeState], falling back gracefully to [fallbackColor].
+ */
+fun Modifier.glassEffect(
+    hazeState: HazeState?,
+    tintColor: Color,
+    blurRadius: Dp = 15.dp,
+    backgroundColor: Color = Color.Transparent,
+    fallbackColor: Color = tintColor,
+): Modifier = if (hazeState != null) {
+    this.hazeEffect(
+        state = hazeState,
+        style = HazeStyle(
+            backgroundColor = backgroundColor,
+            tint = HazeTint(tintColor),
+            blurRadius = blurRadius,
+            noiseFactor = 0f,
+        ),
+    )
+} else {
+    this.background(fallbackColor)
+}
+
+/**
+ * Draws a Flutter/Skia-equivalent BoxShadow beneath a composable without the harsh grey
+ * edge artifacts of Material elevation shadows. When [clipOutInterior] is true, clips out
+ * the interior rounded rect so translucent glass surfaces receive only the outer shadow.
  */
 fun Modifier.softShadow(
     color: Color,
@@ -101,9 +140,10 @@ fun Modifier.softShadow(
     cornerRadius: Dp = 16.dp,
     spread: Dp = 0.dp,
     isCircle: Boolean = false,
+    clipOutInterior: Boolean = false,
 ): Modifier = drawBehind {
     if (color.alpha <= 0f) return@drawBehind
-    val blurPx = (blurRadius.toPx() * 0.55f).coerceAtLeast(0.5f)
+    val blurPx = (blurRadius.toPx() * 0.57735f + 0.5f).coerceAtLeast(0.5f)
     val spreadPx = spread.toPx()
     val dx = offsetX.toPx()
     val dy = offsetY.toPx()
@@ -118,6 +158,27 @@ fun Modifier.softShadow(
         val top = dy - spreadPx
         val right = size.width + dx + spreadPx
         val bottom = size.height + dy + spreadPx
+        val radiusPx = cornerRadius.toPx().coerceAtLeast(0f)
+
+        canvas.save()
+        if (clipOutInterior) {
+            val interiorPath = Path().apply {
+                if (isCircle) {
+                    addOval(Rect(0f, 0f, size.width, size.height))
+                } else {
+                    addRoundRect(
+                        RoundRect(
+                            left = 0f,
+                            top = 0f,
+                            right = size.width,
+                            bottom = size.height,
+                            cornerRadius = CornerRadius(radiusPx, radiusPx),
+                        ),
+                    )
+                }
+            }
+            canvas.clipPath(interiorPath, ClipOp.Difference)
+        }
 
         if (isCircle) {
             val radius = (minOf(right - left, bottom - top) / 2f).coerceAtLeast(0f)
@@ -127,7 +188,6 @@ fun Modifier.softShadow(
                 paint = paint,
             )
         } else {
-            val radiusPx = cornerRadius.toPx().coerceAtLeast(0f)
             canvas.drawRoundRect(
                 left = left,
                 top = top,
@@ -138,6 +198,7 @@ fun Modifier.softShadow(
                 paint = paint,
             )
         }
+        canvas.restore()
     }
 }
 
@@ -424,23 +485,45 @@ fun BackToTopFab(
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalIsDarkTheme.current
+    val hazeState = LocalHazeState.current
+    val tint = if (isDark) {
+        Color.White.copy(alpha = AppOpacity.LIGHT)
+    } else {
+        Color.Black.copy(alpha = AppOpacity.SUBTLE)
+    }
     AnimatedVisibility(
         visible = isVisible,
         modifier = modifier.padding(bottom = AppSpacing.xl, end = AppSpacing.sm),
-        enter = scaleIn(animationSpec = spring(dampingRatio = 0.65f)) + fadeIn(),
-        exit = scaleOut(animationSpec = tween(AppDurations.STANDARD_MS)) + fadeOut(),
+        enter = scaleIn(
+            initialScale = 0f,
+            animationSpec = tween(AppDurations.STANDARD_MS, easing = AppMotion.EaseOutBack),
+        ),
+        exit = scaleOut(
+            targetScale = 0f,
+            animationSpec = tween(AppDurations.STANDARD_MS, easing = AppMotion.EaseOutBack),
+        ),
     ) {
         Box(
             modifier = Modifier
                 .size(56.dp)
+                .softShadow(
+                    color = Color.Black.copy(alpha = 0.08f),
+                    blurRadius = 15.dp,
+                    offsetY = 6.dp,
+                    isCircle = true,
+                    clipOutInterior = true,
+                )
                 .clip(CircleShape)
-                .background(
-                    if (isDark) Color.White.copy(alpha = AppOpacity.LOW)
-                    else Color.Black.copy(alpha = AppOpacity.SUBTLE),
+                .glassEffect(
+                    hazeState = hazeState,
+                    tintColor = tint,
+                    blurRadius = 10.dp,
+                    backgroundColor = MaterialTheme.colorScheme.background,
+                    fallbackColor = tint,
                 )
                 .border(
                     width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = AppOpacity.LOW),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = AppOpacity.LIGHT),
                     shape = CircleShape,
                 )
                 .clickable(onClick = onClick),
@@ -611,24 +694,28 @@ fun PremiumSnackbar(
     isError: Boolean = false,
 ) {
     val isDark = LocalIsDarkTheme.current
+    val hazeState = LocalHazeState.current
     val iconColor = if (isError) MaterialTheme.colorScheme.error else Color(0xFF4CAF50)
-    val bgColor = if (isDark) Color(0xE81A1A1A) else Color(0xE8F0F0F0)
+    val bgColor = if (isDark) {
+        Color(0xFF1A1A1A).copy(alpha = 0.92f)
+    } else {
+        Color(0xFFF0F0F0).copy(alpha = 0.92f)
+    }
     val shape = RoundedCornerShape(14.dp)
 
     Row(
         modifier = Modifier
             .padding(horizontal = 20.dp, vertical = 16.dp)
-            .softShadow(
-                color = Color.Black.copy(alpha = 0.12f),
-                blurRadius = 20.dp,
-                offsetY = 8.dp,
-                cornerRadius = 14.dp,
-            )
             .clip(shape)
-            .background(bgColor)
+            .glassEffect(
+                hazeState = hazeState,
+                tintColor = bgColor,
+                blurRadius = 10.dp,
+                backgroundColor = MaterialTheme.colorScheme.background,
+            )
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = AppOpacity.LIGHT),
                 shape = shape,
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),

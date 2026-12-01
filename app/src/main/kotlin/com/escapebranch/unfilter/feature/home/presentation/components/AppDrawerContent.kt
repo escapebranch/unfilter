@@ -151,6 +151,7 @@ fun AppDrawerContent(
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 24.sp,
+                        lineHeight = 26.4.sp,
                     ),
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -362,7 +363,7 @@ fun AppDrawerContent(
                     onNavigateContributors()
                 },
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
@@ -403,7 +404,7 @@ private fun DrawerThemeSwitcher(
 
         Box(
             modifier = Modifier
-                .offset(x = indicatorOffset)
+                .offset { androidx.compose.ui.unit.IntOffset(indicatorOffset.roundToPx(), 0) }
                 .width(segmentWidth)
                 .fillMaxHeight()
                 .softShadow(
@@ -429,6 +430,7 @@ private fun DrawerThemeSwitcher(
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     },
+                    animationSpec = tween(200),
                     label = "theme_icon_color",
                 )
                 var rootPos by remember { mutableStateOf(Offset.Zero) }
@@ -519,17 +521,18 @@ private fun DrawerNavTile(
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
+                        lineHeight = 18.sp,
                     ),
                 )
                 if (!subtitle.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall.copy(
@@ -554,8 +557,14 @@ private fun DrawerNavTile(
                     .offset(x = (-22).dp, y = 8.dp)
                     .rotate(-45f)
                     .width(80.dp)
+                    .softShadow(
+                        color = Color.Black.copy(alpha = 0.2f),
+                        blurRadius = 4.dp,
+                        offsetY = 2.dp,
+                        cornerRadius = 0.dp,
+                    )
                     .background(MaterialTheme.colorScheme.primary)
-                    .padding(vertical = 2.dp),
+                    .padding(vertical = 2.5.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -639,7 +648,7 @@ private fun DrawerOpenSourceCard(
             Icon(Icons.Rounded.Star, contentDescription = null, tint = Color(0xFFFFD700), modifier = Modifier.size(14.dp))
             Spacer(modifier = Modifier.width(4.dp))
             if (stars == null) {
-                CircularProgressIndicator(modifier = Modifier.size(10.dp), strokeWidth = 1.5.dp)
+                CircularProgressIndicator(modifier = Modifier.size(8.dp), strokeWidth = 1.5.dp)
             } else {
                 Text(
                     text = "$stars",
@@ -887,7 +896,11 @@ private fun DrawerContributorsCard(
         }
 
         if (isLoading) {
-            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            CircularProgressIndicator(
+                modifier = Modifier.size(32.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+            )
         } else if (external.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -901,16 +914,23 @@ private fun DrawerContributorsCard(
             }
         } else {
             val topTwo = external.take(2)
-            Box(modifier = Modifier.height(32.dp).width(if (topTwo.size > 1) 46.dp else 32.dp)) {
+            Box(modifier = Modifier.height(32.dp).width(if (topTwo.size > 1) 43.dp else 32.dp)) {
                 topTwo.forEachIndexed { idx, contributor ->
                     AsyncImage(
                         model = contributor.avatarUrl,
                         contentDescription = contributor.login,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .offset(x = (idx * 14).dp)
+                            .offset(x = (idx * 11).dp)
                             .size(32.dp)
+                            .softShadow(
+                                color = Color.Black.copy(alpha = 0.1f),
+                                blurRadius = 4.dp,
+                                offsetY = 2.dp,
+                                isCircle = true,
+                            )
                             .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                             .border(2.dp, MaterialTheme.colorScheme.background, CircleShape),
                     )
                 }

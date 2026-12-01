@@ -21,7 +21,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.escapebranch.unfilter.R
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
 import com.escapebranch.unfilter.feature.analytics.presentation.usage.AnalyticsEmptyState
@@ -59,11 +63,14 @@ fun StorageInsightsScreen(
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val topBarClearance = statusTop + 62.dp
 
+    val hazeState = rememberHazeState()
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
+        Box(modifier = Modifier.fillMaxSize().hazeSource(state = hazeState)) {
         when {
             uiState.isLoading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -180,7 +187,7 @@ fun StorageInsightsScreen(
                             modifier = Modifier.padding(
                                 start = 20.dp,
                                 end = 20.dp,
-                                top = 24.dp,
+                                top = 0.dp,
                                 bottom = 16.dp,
                             ),
                         )
@@ -214,6 +221,7 @@ fun StorageInsightsScreen(
                 }
             }
         }
+        }
 
         TopShadowGradient()
 
@@ -222,6 +230,7 @@ fun StorageInsightsScreen(
             onBack = onBack,
             isScrolling = isScrolling,
         )
+    }
     }
 
     uiState.selectedAppForSheet?.let { app ->

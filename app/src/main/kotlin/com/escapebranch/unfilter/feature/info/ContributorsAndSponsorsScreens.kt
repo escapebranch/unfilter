@@ -42,7 +42,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -66,6 +69,7 @@ import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.ShimmerBox
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
@@ -200,6 +204,8 @@ fun ContributorsScreen(
         else -> stringResource(R.string.contribute_nth, count + 1)
     }
 
+    val hazeState = rememberHazeState()
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -208,7 +214,7 @@ fun ContributorsScreen(
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Fixed(columns),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
             contentPadding = PaddingValues(
                 top = topBarClearance + 12.dp,
                 bottom = navBottom + 28.dp,
@@ -260,6 +266,7 @@ fun ContributorsScreen(
                         text = stringResource(R.string.contributors_intro),
                         style = MaterialTheme.typography.bodyLarge.copy(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                            lineHeight = androidx.compose.ui.unit.TextUnit(1.45f, androidx.compose.ui.unit.TextUnitType.Em),
                         ),
                     )
                     Spacer(modifier = Modifier.height(14.dp))
@@ -282,7 +289,7 @@ fun ContributorsScreen(
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         )
                     }
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
                     // Contribute CTA Banner (2-row Flutter layout)
                     Column(
@@ -308,8 +315,15 @@ fun ContributorsScreen(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color.White.copy(alpha = 0.2f))
-                                    .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(12.dp)),
+                                    .background(
+                                        Brush.linearGradient(
+                                            colors = listOf(
+                                                Color.White.copy(alpha = 0.25f),
+                                                Color.White.copy(alpha = 0.10f),
+                                            ),
+                                        ),
+                                    )
+                                    .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(12.dp)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(Icons.Rounded.Code, contentDescription = null, tint = Color.White)
@@ -333,9 +347,9 @@ fun ContributorsScreen(
                             }
                             Box(
                                 modifier = Modifier
-                                    .size(34.dp)
+                                    .size(36.dp)
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.18f)),
+                                    .background(Color.White.copy(alpha = 0.15f)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -346,12 +360,12 @@ fun ContributorsScreen(
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(Color.White.copy(alpha = 0.16f))
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                                .background(Color.White.copy(alpha = 0.12f))
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
@@ -363,14 +377,14 @@ fun ContributorsScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = ctaSubtitle,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = Color.White,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = Color.White.copy(alpha = 0.90f),
                                     fontWeight = FontWeight.SemiBold,
                                 ),
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(34.dp))
                 }
             }
 
@@ -406,16 +420,16 @@ fun ContributorsScreen(
                             modifier = Modifier
                                 .height(180.dp)
                                 .softShadow(
-                                    color = Color.Black.copy(alpha = if (isDark) 0.25f else 0.04f),
-                                    blurRadius = 12.dp,
-                                    offsetY = 4.dp,
+                                    color = Color.Black.copy(alpha = 0.04f),
+                                    blurRadius = 8.dp,
+                                    offsetY = 3.dp,
                                     cornerRadius = 18.dp,
                                 )
                                 .clip(tileShape)
                                 .background(MaterialTheme.colorScheme.surface)
                                 .border(
                                     1.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f),
                                     tileShape,
                                 )
                                 .clickable { viewModel.actionsManager.openUrl(contributor.profileUrl) }
@@ -441,6 +455,7 @@ fun ContributorsScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = contributor.login,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
@@ -485,6 +500,7 @@ fun ContributorsScreen(
             isScrolling = isScrolling,
         )
     }
+    }
 }
 
 @Composable
@@ -507,6 +523,8 @@ fun SponsorsScreen(
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val topBarClearance = statusTop + 62.dp
 
+    val hazeState = rememberHazeState()
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -515,7 +533,7 @@ fun SponsorsScreen(
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Fixed(columns),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
             contentPadding = PaddingValues(
                 top = topBarClearance + 12.dp,
                 bottom = navBottom + 28.dp,
@@ -540,6 +558,7 @@ fun SponsorsScreen(
                         text = stringResource(R.string.sponsors_intro),
                         style = MaterialTheme.typography.bodyLarge.copy(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                            lineHeight = androidx.compose.ui.unit.TextUnit(1.45f, androidx.compose.ui.unit.TextUnitType.Em),
                         ),
                     )
                     Spacer(modifier = Modifier.height(14.dp))
@@ -572,7 +591,12 @@ fun SponsorsScreen(
                                 .background(Color.White.copy(alpha = 0.18f)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Rounded.Favorite, contentDescription = null, tint = Color.White)
+                            Icon(
+                                imageVector = Icons.Rounded.Favorite,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp),
+                            )
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
@@ -585,7 +609,7 @@ fun SponsorsScreen(
                         )
                         Icon(Icons.Rounded.ArrowOutward, contentDescription = null, tint = Color.White)
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(28.dp))
                 }
             }
 
@@ -712,6 +736,7 @@ fun SponsorsScreen(
             isScrolling = isScrolling,
         )
     }
+    }
 }
 
 @Composable
@@ -770,10 +795,20 @@ private fun CommunityErrorCard(
             style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
         )
         Spacer(modifier = Modifier.height(12.dp))
-        OutlinedButton(onClick = onAction) {
+        OutlinedButton(
+            onClick = onAction,
+            shape = com.escapebranch.unfilter.core.theme.UnfilterButtonStyle.shape,
+            border = com.escapebranch.unfilter.core.theme.UnfilterButtonStyle.outlinedBorder(
+                MaterialTheme.colorScheme.onSurface,
+            ),
+            contentPadding = com.escapebranch.unfilter.core.theme.UnfilterButtonStyle.contentPadding,
+        ) {
             Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text(actionLabel)
+            Text(
+                text = actionLabel,
+                style = com.escapebranch.unfilter.core.theme.UnfilterButtonStyle.textStyle,
+            )
         }
     }
 }

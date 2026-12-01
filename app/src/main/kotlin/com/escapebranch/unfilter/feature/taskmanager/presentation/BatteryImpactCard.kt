@@ -168,7 +168,7 @@ fun BatteryImpactSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(bottom = 28.dp),
+                    .padding(bottom = 36.dp),
             ) {
                 when {
                     isLoading && batteryData == null -> {
@@ -185,7 +185,7 @@ fun BatteryImpactSheet(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(28.dp),
+                                .padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Icon(

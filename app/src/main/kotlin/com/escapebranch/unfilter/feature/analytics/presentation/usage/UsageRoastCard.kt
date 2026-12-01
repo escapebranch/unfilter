@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -31,7 +33,27 @@ fun UsageRoastCard(
 ) {
     val shape = RoundedCornerShape(32.dp)
     val surface = MaterialTheme.colorScheme.surface
+    val background = MaterialTheme.colorScheme.background
     val primary = MaterialTheme.colorScheme.primary
+
+    // Flutter BoxDecoration renders BoxShadow(primary@0.05) below LinearGradient(surface, primary@0.02, primary@0.05)
+    // and Skia interpolates gradients in straight RGBA before SrcOver compositing, creating the diagonal silver sheen.
+    val shadowBackdrop = primary.copy(alpha = 0.05f).compositeOver(background)
+    val stopMid = primary.copy(alpha = 0.02f)
+    val stopEnd = primary.copy(alpha = 0.05f)
+    val gradientColors = listOf(0.00f, 0.14f, 0.25f, 0.38f, 0.50f, 0.75f, 1.00f).map { t ->
+        val raw = if (t <= 0.5f) {
+            straightAlphaLerp(surface, stopMid, t / 0.5f)
+        } else {
+            straightAlphaLerp(stopMid, stopEnd, (t - 0.5f) / 0.5f)
+        }
+        val backdrop = if (t < 0.2f) {
+            straightAlphaLerp(surface.copy(alpha = 0.50f).compositeOver(shadowBackdrop), shadowBackdrop, t / 0.2f)
+        } else {
+            shadowBackdrop
+        }
+        raw.compositeOver(backdrop)
+    }
 
     Column(
         modifier = modifier
@@ -42,24 +64,8 @@ fun UsageRoastCard(
                 offsetY = 8.dp,
                 cornerRadius = 32.dp,
             )
-            .softShadow(
-                color = surface.copy(alpha = 0.50f),
-                blurRadius = 20.dp,
-                offsetX = (-5).dp,
-                offsetY = (-5).dp,
-                spread = (-5).dp,
-                cornerRadius = 32.dp,
-            )
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        surface,
-                        primary.copy(alpha = 0.02f),
-                        primary.copy(alpha = 0.05f),
-                    ),
-                ),
-            )
+            .background(Brush.linearGradient(colors = gradientColors))
             .border(
                 width = 1.5.dp,
                 color = primary.copy(alpha = 0.08f),
@@ -102,3 +108,10 @@ fun UsageRoastCard(
         )
     }
 }
+
+private fun straightAlphaLerp(a: Color, b: Color, t: Float): Color = Color(
+    red = a.red + (b.red - a.red) * t,
+    green = a.green + (b.green - a.green) * t,
+    blue = a.blue + (b.blue - a.blue) * t,
+    alpha = a.alpha + (b.alpha - a.alpha) * t,
+)

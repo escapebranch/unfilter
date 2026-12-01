@@ -3,7 +3,7 @@ package com.escapebranch.unfilter.core.navigation
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -76,15 +76,23 @@ sealed interface AppRoute {
 object MotionTokens {
     const val PAGE_TRANSITION_MS = 350
     const val PAGE_TRANSITION_REVERSE_MS = 300
-    val AppleEaseOut = CubicBezierEasing(0.22f, 1.0f, 0.36f, 1.0f)
+    const val PARALLAX_OFFSET = 0.30f
+    const val BACKGROUND_SCALE = 0.94f
+    const val FOREGROUND_START_SCALE = 0.985f
+
+    /** Matches Flutter `_AppleEaseOut`: `1 - (1 - t)^3`. */
+    val AppleEaseOut = Easing { t ->
+        val inv = 1f - t
+        1f - inv * inv * inv
+    }
 
     fun enterTransition(scope: AnimatedContentTransitionScope<*>): EnterTransition =
         scope.slideIntoContainer(
             towards = AnimatedContentTransitionScope.SlideDirection.Start,
             animationSpec = tween(PAGE_TRANSITION_MS, easing = AppleEaseOut),
-        ) + fadeIn(animationSpec = tween(PAGE_TRANSITION_MS)) +
+        ) + fadeIn(animationSpec = tween(PAGE_TRANSITION_MS, easing = AppleEaseOut)) +
             scaleIn(
-                initialScale = 0.985f,
+                initialScale = FOREGROUND_START_SCALE,
                 animationSpec = tween(PAGE_TRANSITION_MS, easing = AppleEaseOut),
             )
 
@@ -92,10 +100,10 @@ object MotionTokens {
         scope.slideOutOfContainer(
             towards = AnimatedContentTransitionScope.SlideDirection.Start,
             animationSpec = tween(PAGE_TRANSITION_MS, easing = AppleEaseOut),
-            targetOffset = { -(it * 0.25f).toInt() },
-        ) + fadeOut(animationSpec = tween(PAGE_TRANSITION_MS)) +
+            targetOffset = { -(it * PARALLAX_OFFSET).toInt() },
+        ) + fadeOut(animationSpec = tween(PAGE_TRANSITION_MS, easing = AppleEaseOut)) +
             scaleOut(
-                targetScale = 0.94f,
+                targetScale = BACKGROUND_SCALE,
                 animationSpec = tween(PAGE_TRANSITION_MS, easing = AppleEaseOut),
             )
 
@@ -103,10 +111,10 @@ object MotionTokens {
         scope.slideIntoContainer(
             towards = AnimatedContentTransitionScope.SlideDirection.End,
             animationSpec = tween(PAGE_TRANSITION_REVERSE_MS, easing = AppleEaseOut),
-            initialOffset = { -(it * 0.25f).toInt() },
-        ) + fadeIn(animationSpec = tween(PAGE_TRANSITION_REVERSE_MS)) +
+            initialOffset = { -(it * PARALLAX_OFFSET).toInt() },
+        ) + fadeIn(animationSpec = tween(PAGE_TRANSITION_REVERSE_MS, easing = AppleEaseOut)) +
             scaleIn(
-                initialScale = 0.94f,
+                initialScale = BACKGROUND_SCALE,
                 animationSpec = tween(PAGE_TRANSITION_REVERSE_MS, easing = AppleEaseOut),
             )
 
@@ -114,5 +122,9 @@ object MotionTokens {
         scope.slideOutOfContainer(
             towards = AnimatedContentTransitionScope.SlideDirection.End,
             animationSpec = tween(PAGE_TRANSITION_REVERSE_MS, easing = AppleEaseOut),
-        ) + fadeOut(animationSpec = tween(PAGE_TRANSITION_REVERSE_MS))
+        ) + fadeOut(animationSpec = tween(PAGE_TRANSITION_REVERSE_MS, easing = AppleEaseOut)) +
+            scaleOut(
+                targetScale = FOREGROUND_START_SCALE,
+                animationSpec = tween(PAGE_TRANSITION_REVERSE_MS, easing = AppleEaseOut),
+            )
 }

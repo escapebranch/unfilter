@@ -442,7 +442,7 @@ private fun LogRowItem(
     val logColor = when (log.level) {
         LogLevel.ERROR -> if (isDark) Color(0xFFFF8A80) else Color(0xFFD32F2F)
         LogLevel.DEBUG -> if (isDark) Color(0xFF82B1FF) else Color(0xFF1976D2)
-        LogLevel.INFO -> if (isDark) Color(0xFF69F0AE) else Color(0xFF388E3C)
+        LogLevel.INFO -> if (isDark) Color(0xFFB9F6CA) else Color(0xFF388E3C)
     }
 
     Row(

@@ -150,10 +150,13 @@ fun LanguageScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .padding(start = 4.dp, end = 20.dp),
+                    .padding(end = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.width(56.dp),
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
@@ -202,17 +205,14 @@ fun LanguageScreen(
                         )
                     }
                     if (query.isNotEmpty()) {
-                        IconButton(
-                            onClick = { viewModel.setSearchQuery("") },
-                            modifier = Modifier.size(32.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Clear",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Clear",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clickable { viewModel.setSearchQuery("") },
+                        )
                     }
                 }
             }
@@ -227,13 +227,13 @@ fun LanguageScreen(
                             imageVector = Icons.Rounded.Language,
                             contentDescription = null,
                             modifier = Modifier.size(64.dp),
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = stringResource(R.string.no_languages_found),
                             style = MaterialTheme.typography.titleMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                             ),
                         )
                     }
@@ -297,7 +297,7 @@ private fun LanguageTile(
         targetValue = if (isSelected) {
             MaterialTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f)
+            MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
         },
         animationSpec = tween(durationMillis = 200),
         label = "lang_border_color",

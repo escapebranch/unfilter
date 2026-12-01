@@ -2,12 +2,19 @@ package com.escapebranch.unfilter.feature.apps.presentation.details
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -41,12 +49,9 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Store
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -85,7 +90,9 @@ import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.AppIconImage
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.StackVectorIcon
+import com.escapebranch.unfilter.core.ui.glassEffect
 import com.escapebranch.unfilter.core.ui.softShadow
 import kotlin.math.roundToInt
 import com.escapebranch.unfilter.core.util.Formatters
@@ -114,9 +121,9 @@ data class ShareOptionsConfig(
     val posterDarkMode: Boolean = true,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SharePreviewSheet(
+    visible: Boolean,
     app: DeviceApp,
     iconLoader: AppIconLoader,
     actionsManager: AppActionsManager,
@@ -127,24 +134,59 @@ fun SharePreviewSheet(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val isDark = LocalIsDarkTheme.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val hazeState = LocalHazeState.current
     var config by remember { mutableStateOf(ShareOptionsConfig()) }
     var isSharing by remember { mutableStateOf(false) }
     val posterGraphicsLayer = rememberGraphicsLayer()
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.background,
-        scrimColor = Color.Black.copy(alpha = 0.70f),
-        shape = RoundedCornerShape(0.dp),
-        dragHandle = null,
+    if (visible) {
+        BackHandler(onBack = onDismiss)
+    }
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(350, easing = AppMotion.EaseOutCubic)),
+        exit = fadeOut(tween(220)),
     ) {
-        Column(
+        val scrimColor = Color.Black.copy(alpha = 0.70f)
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.85f),
+                .fillMaxSize()
+                .glassEffect(
+                    hazeState = hazeState,
+                    tintColor = scrimColor,
+                    blurRadius = if (isDark) 30.dp else 15.dp,
+                    backgroundColor = scrimColor,
+                )
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
+                ),
+            contentAlignment = Alignment.BottomCenter,
         ) {
+            Column(
+                modifier = Modifier
+                    .animateEnterExit(
+                        enter = scaleIn(
+                            initialScale = 0.95f,
+                            animationSpec = tween(350, easing = AppMotion.EaseOutCubic),
+                        ),
+                        exit = scaleOut(
+                            targetScale = 0.95f,
+                            animationSpec = tween(220),
+                        ),
+                    )
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.85f)
+                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                    .background(MaterialTheme.colorScheme.background)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
+            ) {
             // Header
             Column(
                 modifier = Modifier
@@ -450,6 +492,7 @@ fun SharePreviewSheet(
                 }
             }
         }
+        }
     }
 }
 
@@ -666,8 +709,9 @@ private fun CustomizableSharePoster(
             }
         }
 
+        Spacer(modifier = Modifier.height(24.dp))
+
         if (config.showVersion || config.showSdk || config.showUsage || config.showInstallDate) {
-            Spacer(modifier = Modifier.height(24.dp))
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (config.showVersion || config.showSdk) {
                     Row(

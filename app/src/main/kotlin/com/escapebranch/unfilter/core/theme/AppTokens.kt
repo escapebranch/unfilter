@@ -106,12 +106,21 @@ object AppDurations {
 }
 
 object AppMotion {
-    val EaseOut = CubicBezierEasing(0.0f, 0.0f, 0.2f, 1.0f)
+    val EaseOut = CubicBezierEasing(0.0f, 0.0f, 0.58f, 1.0f)
+    val EaseIn = CubicBezierEasing(0.42f, 0.0f, 1.0f, 1.0f)
+    val EaseInOut = CubicBezierEasing(0.42f, 0.0f, 0.58f, 1.0f)
     val EaseOutCubic = CubicBezierEasing(0.215f, 0.61f, 0.355f, 1.0f)
+    val EaseInOutCubic = CubicBezierEasing(0.645f, 0.045f, 0.355f, 1.0f)
     val EaseOutQuart = CubicBezierEasing(0.165f, 0.84f, 0.44f, 1.0f)
     val EaseOutExpo = CubicBezierEasing(0.19f, 1.0f, 0.22f, 1.0f)
     val EaseInQuad = CubicBezierEasing(0.55f, 0.085f, 0.68f, 0.53f)
     val EaseOutBack = CubicBezierEasing(0.175f, 0.885f, 0.32f, 1.275f)
+}
+
+object HomeBlurSigma {
+    val STANDARD = 10.dp
+    val STRONG = 15.dp
+    val PERMISSION = 8.dp
 }
 
 object HomeDimensions {

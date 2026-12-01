@@ -1,5 +1,10 @@
 package com.escapebranch.unfilter.core.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -29,16 +34,24 @@ fun UnfilterNavHost(
     startDestination: AppRoute,
 ) {
     val navController = rememberNavController()
+    val liquidNavigator = LocalLiquidNavigator.current
+
+    fun pushLiquid(route: AppRoute) {
+        liquidNavigator.push { navController.navigate(route) }
+    }
 
     NavHost(
         navController = navController,
         startDestination = startDestination,
-        enterTransition = { MotionTokens.enterTransition(this) },
-        exitTransition = { MotionTokens.exitTransition(this) },
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None },
         popEnterTransition = { MotionTokens.popEnterTransition(this) },
         popExitTransition = { MotionTokens.popExitTransition(this) },
     ) {
-        composable<AppRoute.Onboarding> {
+        composable<AppRoute.Onboarding>(
+            enterTransition = { fadeIn(tween(350)) },
+            exitTransition = { fadeOut(tween(350)) },
+        ) {
             OnboardingScreen(
                 onFinished = {
                     navController.navigate(AppRoute.Scan(fromOnboarding = true)) {
@@ -48,7 +61,22 @@ fun UnfilterNavHost(
             )
         }
 
-        composable<AppRoute.Scan> { backStackEntry ->
+        composable<AppRoute.Scan>(
+            enterTransition = {
+                if (initialState.destination.route?.contains("Onboarding") == true) {
+                    fadeIn(tween(350))
+                } else {
+                    EnterTransition.None
+                }
+            },
+            exitTransition = {
+                if (targetState.destination.route?.contains("Home") == true) {
+                    fadeOut(tween(400))
+                } else {
+                    ExitTransition.None
+                }
+            },
+        ) { backStackEntry ->
             val route = backStackEntry.toRoute<AppRoute.Scan>()
             ScanScreen(
                 fromOnboarding = route.fromOnboarding,
@@ -61,24 +89,32 @@ fun UnfilterNavHost(
             )
         }
 
-        composable<AppRoute.Home> {
+        composable<AppRoute.Home>(
+            enterTransition = {
+                if (initialState.destination.route?.contains("Scan") == true) {
+                    fadeIn(tween(400))
+                } else {
+                    EnterTransition.None
+                }
+            },
+        ) {
             HomeScreen(
-                onNavigateToScan = { navController.navigate(AppRoute.Scan(fromOnboarding = false)) },
-                onNavigateToSearch = { navController.navigate(AppRoute.Search) },
+                onNavigateToScan = { pushLiquid(AppRoute.Scan(fromOnboarding = false)) },
+                onNavigateToSearch = { pushLiquid(AppRoute.Search) },
                 onNavigateToAppDetails = { app ->
-                    navController.navigate(AppRoute.AppDetails(app.packageName, app.appName))
+                    pushLiquid(AppRoute.AppDetails(app.packageName, app.appName))
                 },
-                onNavigateToLanguage = { navController.navigate(AppRoute.Language) },
-                onNavigateToAnalytics = { navController.navigate(AppRoute.Analytics) },
-                onNavigateToStorage = { navController.navigate(AppRoute.StorageInsights) },
-                onNavigateToTaskManager = { navController.navigate(AppRoute.TaskManager) },
-                onNavigateToDeeplinkTester = { navController.navigate(AppRoute.DeeplinkTester) },
-                onNavigateToSensorDiagnostics = { navController.navigate(AppRoute.SensorDiagnostics) },
-                onNavigateToPrivacy = { navController.navigate(AppRoute.Privacy) },
-                onNavigateToAbout = { navController.navigate(AppRoute.About) },
-                onNavigateToSponsors = { navController.navigate(AppRoute.Sponsors) },
-                onNavigateToContributors = { navController.navigate(AppRoute.Contributors) },
-                onNavigateToLogs = { navController.navigate(AppRoute.Logs) },
+                onNavigateToLanguage = { pushLiquid(AppRoute.Language) },
+                onNavigateToAnalytics = { pushLiquid(AppRoute.Analytics) },
+                onNavigateToStorage = { pushLiquid(AppRoute.StorageInsights) },
+                onNavigateToTaskManager = { pushLiquid(AppRoute.TaskManager) },
+                onNavigateToDeeplinkTester = { pushLiquid(AppRoute.DeeplinkTester) },
+                onNavigateToSensorDiagnostics = { pushLiquid(AppRoute.SensorDiagnostics) },
+                onNavigateToPrivacy = { pushLiquid(AppRoute.Privacy) },
+                onNavigateToAbout = { pushLiquid(AppRoute.About) },
+                onNavigateToSponsors = { pushLiquid(AppRoute.Sponsors) },
+                onNavigateToContributors = { pushLiquid(AppRoute.Contributors) },
+                onNavigateToLogs = { pushLiquid(AppRoute.Logs) },
             )
         }
 
@@ -86,7 +122,7 @@ fun UnfilterNavHost(
             SearchScreen(
                 onBack = { navController.popBackStack() },
                 onAppClick = { app ->
-                    navController.navigate(AppRoute.AppDetails(app.packageName, app.appName))
+                    pushLiquid(AppRoute.AppDetails(app.packageName, app.appName))
                 },
             )
         }
@@ -97,7 +133,6 @@ fun UnfilterNavHost(
             )
         }
 
-        // Milestones 4-6 will replace these routes with full 1:1 screens
         composable<AppRoute.AppDetails> {
             AppDetailsScreen(
                 onBack = { navController.popBackStack() },
@@ -106,28 +141,28 @@ fun UnfilterNavHost(
         composable<AppRoute.Analytics> {
             AnalyticsScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateToScan = { navController.navigate(AppRoute.Scan()) },
-                onAppClick = { pkg, name -> navController.navigate(AppRoute.AppDetails(pkg, name)) },
+                onNavigateToScan = { pushLiquid(AppRoute.Scan()) },
+                onAppClick = { pkg, name -> pushLiquid(AppRoute.AppDetails(pkg, name)) },
             )
         }
         composable<AppRoute.StorageInsights> {
             StorageInsightsScreen(
                 onBack = { navController.popBackStack() },
-                onAppClick = { pkg, name -> navController.navigate(AppRoute.AppDetails(pkg, name)) },
+                onAppClick = { pkg, name -> pushLiquid(AppRoute.AppDetails(pkg, name)) },
             )
         }
         composable<AppRoute.TaskManager> {
             TaskManagerScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateToScan = { navController.navigate(AppRoute.Scan()) },
-                onAppClick = { pkg, name -> navController.navigate(AppRoute.AppDetails(pkg, name)) },
+                onNavigateToScan = { pushLiquid(AppRoute.Scan()) },
+                onAppClick = { pkg, name -> pushLiquid(AppRoute.AppDetails(pkg, name)) },
             )
         }
         composable<AppRoute.SensorDiagnostics> {
             SensorDiagnosticsScreen(
                 onBack = { navController.popBackStack() },
                 onSensorClick = { sensor ->
-                    navController.navigate(
+                    pushLiquid(
                         AppRoute.SensorDetail(
                             sensorType = sensor.type,
                             sensorName = sensor.name,
@@ -154,7 +189,7 @@ fun UnfilterNavHost(
         composable<AppRoute.About> {
             AboutScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateToHowItWorks = { navController.navigate(AppRoute.HowItWorks) },
+                onNavigateToHowItWorks = { pushLiquid(AppRoute.HowItWorks) },
             )
         }
         composable<AppRoute.HowItWorks> {

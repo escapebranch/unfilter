@@ -194,7 +194,7 @@ fun TopCountFilterButton(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            offset = DpOffset(0.dp, 40.dp),
+            offset = DpOffset(0.dp, 8.dp),
             shape = RoundedCornerShape(16.dp),
         ) {
             listOf(5, 10, 20).forEach { count ->
@@ -202,7 +202,7 @@ fun TopCountFilterButton(
                     text = {
                         Text(
                             text = "Top $count Apps",
-                            fontWeight = if (count == currentCount) FontWeight.Bold else FontWeight.Normal,
+                            fontWeight = FontWeight.Normal,
                         )
                     },
                     onClick = {

@@ -50,26 +50,32 @@ fun ThemeTransitionWrapper(
     var snapshot by remember { mutableStateOf<ImageBitmap?>(null) }
     var revealCenter by remember { mutableStateOf<Offset?>(null) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
+    var isAnimating by remember { mutableStateOf(false) }
 
     val triggerSwitch: ThemeSwitchHandler = remember(graphicsLayer, scope) {
         { center, onSwitch ->
-            scope.launch {
-                try {
-                    val captured = graphicsLayer.toImageBitmap()
-                    snapshot = captured
-                    revealCenter = center
-                    onSwitch()
-                    animatable.snapTo(0f)
-                    animatable.animateTo(
-                        targetValue = 1f,
-                        animationSpec = tween(durationMillis = 550),
-                    )
-                } catch (_: Throwable) {
-                    onSwitch()
-                } finally {
-                    snapshot?.asAndroidBitmap()?.recycle()
-                    snapshot = null
-                    revealCenter = null
+            if (!isAnimating) {
+                scope.launch {
+                    isAnimating = true
+                    try {
+                        val captured = graphicsLayer.toImageBitmap()
+                        snapshot = captured
+                        revealCenter = center
+                        animatable.snapTo(0f)
+                        onSwitch()
+                        animatable.animateTo(
+                            targetValue = 1f,
+                            animationSpec = tween(durationMillis = 550),
+                        )
+                    } catch (_: Throwable) {
+                        onSwitch()
+                    } finally {
+                        isAnimating = false
+                        val prev = snapshot
+                        snapshot = null
+                        revealCenter = null
+                        prev?.asAndroidBitmap()?.recycle()
+                    }
                 }
             }
         }
@@ -79,19 +85,24 @@ fun ThemeTransitionWrapper(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .onSizeChanged { containerSize = it }
-                .drawWithContent {
-                    graphicsLayer.record {
-                        this@drawWithContent.drawContent()
-                    }
-                    drawLayer(graphicsLayer)
-                },
+                .onSizeChanged { containerSize = it },
         ) {
-            content()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithContent {
+                        graphicsLayer.record {
+                            this@drawWithContent.drawContent()
+                        }
+                        drawLayer(graphicsLayer)
+                    },
+            ) {
+                content()
+            }
 
             val currentSnapshot = snapshot
             val currentCenter = revealCenter
-            if (currentSnapshot != null && currentCenter != null && animatable.isRunning) {
+            if (currentSnapshot != null && currentCenter != null && isAnimating) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val maxW = size.width
                     val maxH = size.height

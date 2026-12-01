@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Button
@@ -50,7 +51,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -79,6 +83,7 @@ import com.escapebranch.unfilter.core.theme.AppOpacity
 import com.escapebranch.unfilter.core.theme.AppSpacing
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.ExternalLinkTile
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.PremiumModalHeader
 import com.escapebranch.unfilter.core.ui.StackVectorIcon
@@ -159,7 +164,9 @@ fun AboutScreen(
 
     val isUpdateAvailable = uiState.updateInfo.availability == InAppUpdateAvailability.AVAILABLE ||
         uiState.releaseNotes?.isUpdateAvailable == true
+    val hazeState = rememberHazeState()
 
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -167,7 +174,7 @@ fun AboutScreen(
     ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
             contentPadding = PaddingValues(
                 top = topBarClearance + 12.dp,
                 bottom = navBottom + 12.dp,
@@ -184,8 +191,8 @@ fun AboutScreen(
                         modifier = Modifier
                             .size(72.dp)
                             .softShadow(
-                                color = Color.Black.copy(alpha = if (isDark) 0.30f else 0.05f),
-                                blurRadius = 15.dp,
+                                color = Color.Black.copy(alpha = if (isDark) 0.20f else 0.05f),
+                                blurRadius = 20.dp,
                                 offsetY = 8.dp,
                                 cornerRadius = 20.dp,
                             )
@@ -288,7 +295,7 @@ fun AboutScreen(
                         .softShadow(
                             color = Color.Black.copy(alpha = if (isDark) 0.30f else 0.05f),
                             blurRadius = 15.dp,
-                            offsetY = 8.dp,
+                            offsetY = 5.dp,
                             cornerRadius = 24.dp,
                         )
                         .clip(cardShape)
@@ -319,7 +326,10 @@ fun AboutScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.how_it_works_title),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                            ),
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -344,7 +354,7 @@ fun AboutScreen(
                 Spacer(modifier = Modifier.height(16.dp))
                 AboutInfoRow("Developer", "Rakhul")
                 AboutInfoRow("License", "GPLv3 Open Source")
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(32.dp))
             }
 
             item(key = "connect") {
@@ -384,6 +394,7 @@ fun AboutScreen(
             onBack = onBack,
             isScrolling = isScrolling,
         )
+    }
     }
 
     if (showReleaseNotes) {
@@ -539,16 +550,18 @@ private fun UpdateBannerCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = when {
-                    isUpdateAvailable -> "Tap to view changelog & update"
-                    changeCount > 0 -> "$changeCount improvements in this release"
-                    else -> "Tap to view release notes"
+                    isUpdateAvailable -> "Tap to see what changed"
+                    changeCount > 0 -> "$changeCount ${if (changeCount == 1) "change" else "changes"} in this release"
+                    else -> "See the latest release notes"
                 },
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall.copy(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp,
+                    lineHeight = androidx.compose.ui.unit.TextUnit(1.4f, androidx.compose.ui.unit.TextUnitType.Em),
                 ),
             )
         }
@@ -683,19 +696,30 @@ private fun ReleaseNotesBottomSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = AppSpacing.xl, vertical = 32.dp),
+                            .padding(horizontal = AppSpacing.xl, vertical = 40.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CloudOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(40.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.30f),
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Unable to load release notes right now.",
+                            text = "Could not load release notes",
                             style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             ),
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        OutlinedButton(onClick = onRefresh) {
-                            Text(stringResource(R.string.retry_label))
-                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Check your connection and try again.",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            ),
+                        )
                     }
                 }
                 else -> {
@@ -708,7 +732,7 @@ private fun ReleaseNotesBottomSheet(
                     } else if (isDark) {
                         Color(0xFF69F0AE)
                     } else {
-                        Color(0xFF2E7D32)
+                        Color(0xFF388E3C)
                     }
 
                     Column(
@@ -824,8 +848,13 @@ private fun ReleaseNotesBottomSheet(
                         Spacer(modifier = Modifier.height(AppSpacing.xxl))
 
                         if (isPlayUpdateAvailable) {
+                            var isStartingPlayUpdate by remember { mutableStateOf(false) }
                             Button(
-                                onClick = onPlayUpdate,
+                                onClick = {
+                                    isStartingPlayUpdate = true
+                                    onPlayUpdate()
+                                },
+                                enabled = !isStartingPlayUpdate,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(54.dp),
@@ -833,16 +862,25 @@ private fun ReleaseNotesBottomSheet(
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.50f),
                                 ),
                                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
                             ) {
-                                Text(
-                                    text = "Update Now",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.2.sp,
-                                    ),
-                                )
+                                if (isStartingPlayUpdate) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                    )
+                                } else {
+                                    Text(
+                                        text = "Update Now",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.2.sp,
+                                        ),
+                                    )
+                                }
                             }
                         } else if (updateAvail && notes.bestDownloadUrl().isNotBlank()) {
                             Button(

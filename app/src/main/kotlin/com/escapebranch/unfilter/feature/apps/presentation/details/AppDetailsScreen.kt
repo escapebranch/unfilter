@@ -56,7 +56,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -80,6 +83,7 @@ import com.escapebranch.unfilter.core.theme.AppDetailsTokens
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.AppIconImage
 import com.escapebranch.unfilter.core.ui.DetailItem
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.PremiumModalHeader
 import com.escapebranch.unfilter.core.ui.PremiumSnackbar
@@ -167,10 +171,12 @@ fun AppDetailsScreen(
 
             else -> {
                 val targetApp = app!!
+                val hazeState = rememberHazeState()
+                CompositionLocalProvider(LocalHazeState provides hazeState) {
                 Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
                         contentPadding = PaddingValues(
                             start = 20.dp,
                             end = 20.dp,
@@ -304,10 +310,8 @@ fun AppDetailsScreen(
                             )
                         }
                     }
-                }
-
-                if (showShareSheet) {
                     SharePreviewSheet(
+                        visible = showShareSheet,
                         app = targetApp,
                         iconLoader = viewModel.iconLoader,
                         actionsManager = viewModel.actionsManager,
@@ -318,6 +322,7 @@ fun AppDetailsScreen(
                             scope.launch { snackbarHostState.showSnackbar(msg) }
                         },
                     )
+                }
                 }
 
                 if (showFrameworkSheet) {
@@ -959,7 +964,7 @@ private fun NativeLibsSection(
                             text = lib,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.80f),
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.90f),
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1151,16 +1156,29 @@ private fun FrameworkInfoSheet(
                 Text(
                     text = info.name,
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp,
+                    ),
                 )
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                            shape = RoundedCornerShape(12.dp),
+                        )
                         .clickable(onClick = onDismiss)
                         .padding(8.dp),
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", modifier = Modifier.size(20.dp))
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.70f),
+                    )
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
@@ -1178,7 +1196,7 @@ private fun FrameworkInfoSheet(
                     text = info.description,
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
-                        lineHeight = 22.sp,
+                        lineHeight = 21.sp,
                     ),
                 )
                 if (info.docsUrl != null) {
@@ -1187,6 +1205,8 @@ private fun FrameworkInfoSheet(
                         onClick = { onOpenDocs(info.docsUrl) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))

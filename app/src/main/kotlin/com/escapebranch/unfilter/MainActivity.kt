@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.escapebranch.unfilter.core.navigation.AppRoute
+import com.escapebranch.unfilter.core.navigation.LiquidNavigationWrapper
 import com.escapebranch.unfilter.core.navigation.UnfilterNavHost
 import com.escapebranch.unfilter.core.preferences.UserPreferencesRepository
 import com.escapebranch.unfilter.core.theme.AppThemeMode
@@ -94,9 +95,11 @@ class MainActivity : AppCompatActivity() {
 
             UnfilterTheme(themeMode = themeMode, localeCode = localeCode) {
                 ThemeTransitionWrapper {
-                    val destination = startRoute
-                    if (destination != null) {
-                        UnfilterNavHost(startDestination = destination)
+                    LiquidNavigationWrapper {
+                        val destination = startRoute
+                        if (destination != null) {
+                            UnfilterNavHost(startDestination = destination)
+                        }
                     }
                 }
             }

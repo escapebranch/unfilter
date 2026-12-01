@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -47,7 +48,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.escapebranch.unfilter.R
+import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
+import com.escapebranch.unfilter.core.ui.LocalHazeState
+import com.escapebranch.unfilter.core.ui.glassEffect
 
 @Composable
 fun SmartScanPopover(
@@ -58,7 +62,9 @@ fun SmartScanPopover(
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalIsDarkTheme.current
-    val popoverColor = if (isDark) Color(0xF51E1E1E) else Color(0xF5FFFFFF)
+    val hazeState = LocalHazeState.current
+    val popoverTint = if (isDark) Color(0xFF1E1E1E).copy(alpha = 0.92f) else Color.White.copy(alpha = 0.92f)
+    val popoverFallback = if (isDark) Color(0xF51E1E1E) else Color(0xF5FFFFFF)
     val borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val shadowColor = Color.Black.copy(alpha = if (isDark) 0.35f else 0.12f)
     val density = LocalDensity.current
@@ -66,21 +72,34 @@ fun SmartScanPopover(
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = fadeIn(tween(220)) + scaleIn(
+        enter = fadeIn(tween(250, easing = AppMotion.EaseOut)) + scaleIn(
             initialScale = 0.92f,
             transformOrigin = TransformOrigin(1f, 0f),
-            animationSpec = spring(dampingRatio = 0.7f),
+            animationSpec = tween(250, easing = AppMotion.EaseOutBack),
         ),
-        exit = fadeOut(tween(180)) + scaleOut(
+        exit = fadeOut(tween(250, easing = AppMotion.EaseOut)) + scaleOut(
             targetScale = 0.92f,
             transformOrigin = TransformOrigin(1f, 0f),
+            animationSpec = tween(250, easing = AppMotion.EaseOutBack),
         ),
     ) {
         val pointerWidthPx = with(density) { 12.dp.toPx() }
         val pointerHeightPx = with(density) { 6.dp.toPx() }
         val radiusPx = with(density) { 14.dp.toPx() }
         val pointerRightPx = with(density) { pointerOffsetFromRight.toPx() }
-        val shadowBlurPx = with(density) { 8.dp.toPx() * 0.55f }
+        val shadowBlurPx = with(density) { (8.dp.toPx() * 0.57735f + 0.5f).coerceAtLeast(0.5f) }
+        val popoverShape = GenericShape { size, _ ->
+            addPath(
+                buildUnifiedPopoverPath(
+                    width = size.width,
+                    height = size.height,
+                    pointerOffsetFromRight = pointerRightPx,
+                    pointerWidth = pointerWidthPx,
+                    pointerHeight = pointerHeightPx,
+                    borderRadius = radiusPx,
+                ),
+            )
+        }
 
         Box {
             Canvas(modifier = Modifier.matchParentSize()) {
@@ -102,64 +121,85 @@ fun SmartScanPopover(
                     canvas.nativeCanvas.drawPath(path.asAndroidPath(), shadowPaint)
                     canvas.nativeCanvas.restore()
                 }
-                drawPath(path = path, color = popoverColor)
-                drawPath(path = path, color = borderColor, style = Stroke(width = 1.dp.toPx()))
             }
 
-            Row(
+            Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable(onClick = onTap)
-                    .padding(start = 10.dp, top = 12.dp, end = 8.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .clip(popoverShape)
+                    .glassEffect(
+                        hazeState = hazeState,
+                        tintColor = popoverTint,
+                        blurRadius = 12.dp,
+                        backgroundColor = MaterialTheme.colorScheme.background,
+                        fallbackColor = popoverFallback,
+                    ),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        modifier = Modifier.size(13.dp),
-                        tint = MaterialTheme.colorScheme.primary,
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    val path = buildUnifiedPopoverPath(
+                        width = size.width,
+                        height = size.height,
+                        pointerOffsetFromRight = pointerRightPx,
+                        pointerWidth = pointerWidthPx,
+                        pointerHeight = pointerHeightPx,
+                        borderRadius = radiusPx,
                     )
+                    drawPath(path = path, color = borderColor, style = Stroke(width = 1.dp.toPx()))
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Column {
-                    Text(
-                        text = stringResource(R.string.smart_scan_hint_title),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.5.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            letterSpacing = (-0.2).sp,
-                        ),
-                    )
-                    Text(
-                        text = stringResource(R.string.smart_scan_hint_subtitle),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 10.5.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            lineHeight = 12.sp,
-                        ),
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Box(
+                Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(onClick = onDismiss)
-                        .padding(3.dp),
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(onClick = onTap)
+                        .padding(start = 10.dp, top = 12.dp, end = 8.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Dismiss",
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(23.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            modifier = Modifier.size(13.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = stringResource(R.string.smart_scan_hint_title),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.5.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                letterSpacing = (-0.2).sp,
+                            ),
+                        )
+                        Text(
+                            text = stringResource(R.string.smart_scan_hint_subtitle),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 10.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                lineHeight = 11.55.sp,
+                            ),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onDismiss)
+                            .padding(3.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Dismiss",
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        )
+                    }
                 }
             }
         }

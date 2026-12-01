@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,7 +45,10 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +69,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.theme.TaskManagerTokens
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.ShimmerBox
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
@@ -123,6 +128,8 @@ fun TaskManagerScreen(
         }
     }
 
+    val hazeState = rememberHazeState()
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -130,10 +137,12 @@ fun TaskManagerScreen(
     ) {
         AnimatedContent(
             targetState = uiState.isLoading,
+            modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
             transitionSpec = {
-                (fadeIn(tween(TaskManagerTokens.SWITCHER_TRANSITION_MS, easing = AppMotion.EaseOut)) +
-                    slideInVertically(tween(TaskManagerTokens.SWITCHER_TRANSITION_MS, easing = AppMotion.EaseOutCubic)) { it / 20 }) togetherWith
-                    fadeOut(tween(400))
+                (fadeIn(tween(TaskManagerTokens.SWITCHER_TRANSITION_MS, easing = AppMotion.EaseOutQuart)) +
+                    slideInVertically(tween(TaskManagerTokens.SWITCHER_TRANSITION_MS, easing = AppMotion.EaseOutQuart)) { it / 20 }) togetherWith
+                    (fadeOut(tween(400, easing = AppMotion.EaseInQuad)) +
+                        slideOutVertically(tween(400, easing = AppMotion.EaseInQuad)) { -(it / 50) })
             },
             label = "TaskManagerStage",
         ) { loading ->
@@ -160,7 +169,7 @@ fun TaskManagerScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             top = topBarClearance,
-                            bottom = navBottom + 40.dp,
+                            bottom = navBottom + 32.dp,
                         ),
                     ) {
                         item(key = "system_overview") {
@@ -190,7 +199,7 @@ fun TaskManagerScreen(
                                 query = uiState.searchQuery,
                                 onQueryChange = viewModel::onSearchQueryChanged,
                                 hintText = "Search processes...",
-                                modifier = Modifier.padding(horizontal = 20.dp),
+                                modifier = Modifier.padding(horizontal = 16.dp),
                             )
                         }
 
@@ -338,6 +347,7 @@ fun TaskManagerScreen(
             onBack = onBack,
             isScrolling = isScrolling,
         )
+    }
     }
 
     if (showBatterySheet) {

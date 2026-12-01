@@ -109,7 +109,7 @@ fun EnhancedProcessItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
             .then(
                 if (shouldGlow) {
                     Modifier.softShadow(
@@ -151,7 +151,7 @@ fun EnhancedProcessItem(
                 .clip(RoundedCornerShape(4.dp))
                 .background(intensityColor.copy(alpha = 0.15f))
                 .border(1.dp, intensityColor.copy(alpha = 0.3f), RoundedCornerShape(4.dp))
-                .padding(horizontal = 4.dp, vertical = 3.dp),
+                .padding(horizontal = 4.dp, vertical = 2.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
 
@@ -200,14 +200,14 @@ fun EnhancedProcessItem(
             }
         }
 
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(4.dp))
         SparklineChart(
             data = processWithHistory.cpuHistory.ifEmpty { listOf(processWithHistory.currentCpu) },
             lineColor = intensityColor,
             width = TaskManagerTokens.sparklineWidth,
             height = TaskManagerTokens.sparklineHeight,
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(8.dp))
 
         // Stats column matching Flutter
         Column(horizontalAlignment = Alignment.End) {
@@ -245,7 +245,7 @@ fun UserAppItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.20f), shape)

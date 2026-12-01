@@ -59,7 +59,10 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -87,7 +90,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.preferences.UserPreferencesRepository
+import com.escapebranch.unfilter.core.theme.AppColors
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.PremiumModalHeader
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
@@ -313,7 +318,9 @@ fun DeeplinkTesterScreen(
     val previewUrl = remember(state.scheme, state.host, state.path, state.query, state.fragment) {
         viewModel.buildPreviewUrl(state)
     }
+    val hazeState = rememberHazeState()
 
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -321,9 +328,9 @@ fun DeeplinkTesterScreen(
     ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
             contentPadding = PaddingValues(
-                top = topBarClearance + 20.dp,
+                top = topBarClearance + 32.dp,
                 bottom = navBottom + 32.dp,
                 start = 24.dp,
                 end = 24.dp,
@@ -381,12 +388,15 @@ fun DeeplinkTesterScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    val fieldFill = if (isDark) AppColors.DarkGrey else AppColors.UltraLightGrey
                     OutlinedTextField(
                         value = state.fullUrlInput,
                         onValueChange = viewModel::onFullUrlChanged,
                         placeholder = {
                             Text(
                                 text = stringResource(R.string.deeplink_paste_full_url_hint),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                 ),
@@ -423,9 +433,10 @@ fun DeeplinkTesterScreen(
                         ),
                         shape = RoundedCornerShape(10.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.25f),
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.35f),
+                            unfocusedContainerColor = fieldFill,
+                            focusedContainerColor = fieldFill,
                             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                            focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
                         ),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -470,7 +481,7 @@ fun DeeplinkTesterScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
                     DeeplinkComponentField(
                         label = stringResource(R.string.deeplink_label_scheme),
@@ -653,12 +664,11 @@ fun DeeplinkTesterScreen(
                         contentDescription = null,
                         tint = statusColor,
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = state.statusMessage.ifEmpty { initialStatus },
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            color = statusColor,
-                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
                         ),
                     )
                 }
@@ -715,6 +725,7 @@ fun DeeplinkTesterScreen(
             isScrolling = isScrolling,
         )
     }
+    }
 
     if (showExamplesSheet) {
         DeeplinkExamplesSheet(
@@ -735,6 +746,9 @@ private fun DeeplinkComponentField(
     hint: String,
     icon: ImageVector,
 ) {
+    val isDark = LocalIsDarkTheme.current
+    val fieldFill = if (isDark) AppColors.DarkGrey else AppColors.UltraLightGrey
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -751,7 +765,7 @@ private fun DeeplinkComponentField(
             modifier = Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.25f))
+                .background(fieldFill)
                 .border(
                     1.dp,
                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
@@ -891,7 +905,7 @@ private fun ExampleLinkCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 12.dp)
+            .padding(bottom = 20.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.3f))
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), RoundedCornerShape(16.dp))

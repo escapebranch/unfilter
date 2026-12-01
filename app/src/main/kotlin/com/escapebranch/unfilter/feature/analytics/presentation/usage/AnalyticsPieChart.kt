@@ -265,7 +265,7 @@ fun AnalyticsPieChart(
                         style = Stroke(width = strokePx, cap = StrokeCap.Butt),
                     )
 
-                    if (slice.isTouched) {
+                    if (slice.isTouched && !slice.isOthers) {
                         val borderWidth = 2.dp.toPx()
                         val outerR = innerRadiusPx + strokePx
                         val innerR = innerRadiusPx
@@ -310,28 +310,29 @@ fun AnalyticsPieChart(
                 }
             }
 
-            if (showBadges) {
-                slices.forEachIndexed { i, slice ->
-                    val targetBadgeSize = when {
-                        slice.isOthers -> 24.dp
-                        slice.isTouched -> AnalyticsTokens.badgeLg
-                        apps.size > 10 -> AnalyticsTokens.badgeSm
-                        else -> AnalyticsTokens.badgeMd
-                    }
-                    val badgeSize by key("badge_${slice.index}") {
-                        animateDpAsState(
-                            targetValue = targetBadgeSize,
-                            animationSpec = tween(durationMillis = 400, easing = AppMotion.EaseOutCubic),
-                            label = "badge_size_${slice.index}",
-                        )
-                    }
-                    val badgeSizePx = with(density) { badgeSize.toPx() }
-                    val strokePx = with(density) { animatedRadii[i].toPx() }
-                    val badgeRadiusPx = innerRadiusPx + strokePx * AnalyticsTokens.BADGE_POSITION_OFFSET
-                    val midRad = ((slice.startAngleDeg + slice.sweepAngleDeg / 2f) * PI / 180.0)
-                    val bx = (chartSizePx / 2f + badgeRadiusPx * cos(midRad).toFloat() - badgeSizePx / 2f).roundToInt()
-                    val by = (chartSizePx / 2f + badgeRadiusPx * sin(midRad).toFloat() - badgeSizePx / 2f).roundToInt()
+            slices.forEachIndexed { i, slice ->
+                if (!showBadges && !slice.isOthers) return@forEachIndexed
+                val targetBadgeSize = when {
+                    slice.isOthers -> 24.dp
+                    slice.isTouched -> AnalyticsTokens.badgeLg
+                    apps.size > 10 -> AnalyticsTokens.badgeSm
+                    else -> AnalyticsTokens.badgeMd
+                }
+                val badgeSize by key("badge_${slice.index}") {
+                    animateDpAsState(
+                        targetValue = targetBadgeSize,
+                        animationSpec = tween(durationMillis = 400, easing = AppMotion.EaseOutCubic),
+                        label = "badge_size_${slice.index}",
+                    )
+                }
+                val badgeSizePx = with(density) { badgeSize.toPx() }
+                val strokePx = with(density) { animatedRadii[i].toPx() }
+                val badgeRadiusPx = innerRadiusPx + strokePx * AnalyticsTokens.BADGE_POSITION_OFFSET
+                val midRad = ((slice.startAngleDeg + slice.sweepAngleDeg / 2f) * PI / 180.0)
+                val bx = (chartSizePx / 2f + badgeRadiusPx * cos(midRad).toFloat() - badgeSizePx / 2f).roundToInt()
+                val by = (chartSizePx / 2f + badgeRadiusPx * sin(midRad).toFloat() - badgeSizePx / 2f).roundToInt()
 
+                if (slice.app != null && showBadges) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopStart)
@@ -352,22 +353,28 @@ fun AnalyticsPieChart(
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (slice.app != null) {
-                            AppIconImage(
-                                packageName = slice.app.packageName,
-                                iconLoader = iconLoader,
-                                size = badgeSize - 3.dp,
-                                isCircular = true,
-                                whiteBackdrop = true,
-                            )
-                        } else if (slice.isOthers) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreHoriz,
-                                contentDescription = "Others",
-                                tint = onSurfaceVariant,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
+                        AppIconImage(
+                            packageName = slice.app.packageName,
+                            iconLoader = iconLoader,
+                            size = badgeSize - 3.dp,
+                            isCircular = true,
+                            whiteBackdrop = true,
+                        )
+                    }
+                } else if (slice.isOthers) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .offset { IntOffset(bx, by) }
+                            .size(badgeSize),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreHoriz,
+                            contentDescription = "Others",
+                            tint = onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
                 }
             }
@@ -383,14 +390,11 @@ fun AnalyticsPieChart(
             ) { (_, info) ->
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .widthIn(max = 128.dp)
-                        .padding(horizontal = 8.dp),
+                    modifier = Modifier.padding(horizontal = 30.dp),
                 ) {
                     Text(
                         text = info.first,
                         style = MaterialTheme.typography.displaySmall.copy(
-                            fontSize = 36.sp,
                             fontWeight = FontWeight.ExtraBold,
                             lineHeight = 1.em,
                             letterSpacing = (-1).sp,

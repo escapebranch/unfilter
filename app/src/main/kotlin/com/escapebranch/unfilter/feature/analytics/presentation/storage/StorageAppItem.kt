@@ -70,7 +70,7 @@ fun StorageAppItem(
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         },
-        animationSpec = tween(200, easing = AppMotion.EaseOutCubic),
+        animationSpec = tween(200, easing = androidx.compose.animation.core.LinearEasing),
         label = "StorageItemBg",
     )
     val borderColor by animateColorAsState(
@@ -79,32 +79,16 @@ fun StorageAppItem(
         } else {
             MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
         },
-        animationSpec = tween(200, easing = AppMotion.EaseOutCubic),
+        animationSpec = tween(200, easing = androidx.compose.animation.core.LinearEasing),
         label = "StorageItemBorder",
     )
-    val animatedPercent by animateFloatAsState(
-        targetValue = percent.coerceIn(0f, 1f),
-        animationSpec = tween(500),
-        label = "StoragePercent",
-    )
+    val animatedPercent = percent.coerceIn(0f, 1f)
     val shape = RoundedCornerShape(24.dp)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp)
-            .then(
-                if (isTouched) {
-                    Modifier.softShadow(
-                        color = Color.Black.copy(alpha = 0.05f),
-                        blurRadius = 10.dp,
-                        offsetY = 4.dp,
-                        cornerRadius = 24.dp,
-                    )
-                } else {
-                    Modifier
-                },
-            )
             .clip(shape)
             .background(containerColor)
             .border(1.dp, borderColor, shape)
@@ -157,12 +141,6 @@ fun StorageAppItem(
                         modifier = Modifier
                             .fillMaxWidth(animatedPercent)
                             .height(6.dp)
-                            .softShadow(
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
-                                blurRadius = 4.dp,
-                                offsetY = 2.dp,
-                                cornerRadius = 3.dp,
-                            )
                             .clip(RoundedCornerShape(3.dp))
                             .background(MaterialTheme.colorScheme.primary),
                     )

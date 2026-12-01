@@ -66,7 +66,7 @@ fun UsageAppItem(
     )
     val animatedPercent by animateFloatAsState(
         targetValue = percent.coerceIn(0f, 1f),
-        animationSpec = tween(500),
+        animationSpec = tween(500, easing = androidx.compose.animation.core.LinearEasing),
         label = "UsagePercent",
     )
 

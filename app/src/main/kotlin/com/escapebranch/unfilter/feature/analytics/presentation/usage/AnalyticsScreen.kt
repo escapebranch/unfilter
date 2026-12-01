@@ -50,7 +50,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -77,8 +80,10 @@ import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import com.escapebranch.unfilter.R
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.PremiumAppBarMenuAction
+import com.escapebranch.unfilter.core.ui.PremiumSnackbar
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -190,12 +195,15 @@ fun AnalyticsScreen(
         }
 
         // Foreground opaque layer
+        val hazeState = rememberHazeState()
+        CompositionLocalProvider(LocalHazeState provides hazeState) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .zIndex(1f)
                 .background(MaterialTheme.colorScheme.background),
         ) {
+            Box(modifier = Modifier.fillMaxSize().hazeSource(state = hazeState)) {
             when {
                 uiState.isLoading || (uiState.isRangeLoading && uiState.topApps.isEmpty() && uiState.selectedRange != UsageTimeRange.ALL) -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -219,44 +227,53 @@ fun AnalyticsScreen(
                     }
                 }
                 uiState.topApps.isEmpty() && uiState.searchQuery.isEmpty() -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = topBarClearance),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                    androidx.compose.foundation.lazy.LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = topBarClearance),
                     ) {
-                        if (uiState.selectedRange == UsageTimeRange.CUSTOM) {
-                            Icon(
-                                imageVector = Icons.Rounded.EventBusy,
-                                contentDescription = null,
-                                modifier = Modifier.size(64.dp),
-                                tint = MaterialTheme.colorScheme.outline,
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                text = stringResource(R.string.no_data_available),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.try_different_date_range),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                            )
-                        } else {
-                            UsagePermissionCard(
-                                hasPermission = uiState.hasUsagePermission,
-                                onActionClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    if (uiState.hasUsagePermission) {
-                                        onNavigateToScan()
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillParentMaxWidth()
+                                    .fillParentMaxHeight(0.85f),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    if (uiState.selectedRange == UsageTimeRange.CUSTOM) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.EventBusy,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(64.dp),
+                                            tint = MaterialTheme.colorScheme.outline,
+                                        )
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Text(
+                                            text = stringResource(R.string.no_data_available),
+                                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                            text = stringResource(R.string.try_different_date_range),
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            ),
+                                        )
                                     } else {
-                                        viewModel.requestUsagePermission()
+                                        UsagePermissionCard(
+                                            hasPermission = uiState.hasUsagePermission,
+                                            onActionClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                if (uiState.hasUsagePermission) {
+                                                    onNavigateToScan()
+                                                } else {
+                                                    viewModel.requestUsagePermission()
+                                                }
+                                            },
+                                        )
                                     }
-                                },
-                            )
+                                }
+                            }
                         }
                     }
                 }
@@ -371,7 +388,7 @@ fun AnalyticsScreen(
                                 modifier = Modifier.padding(
                                     start = 20.dp,
                                     end = 20.dp,
-                                    top = 52.dp,
+                                    top = 28.dp,
                                     bottom = 16.dp,
                                 ),
                             )
@@ -404,6 +421,7 @@ fun AnalyticsScreen(
                     }
                 }
             }
+            }
 
             TopShadowGradient()
 
@@ -419,7 +437,10 @@ fun AnalyticsScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = navBottom + 16.dp),
-            )
+            ) { data ->
+                PremiumSnackbar(data = data, isError = true)
+            }
+        }
         }
     }
 

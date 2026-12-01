@@ -44,8 +44,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.escapebranch.unfilter.R
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
 import com.escapebranch.unfilter.engine.SensorInfo
@@ -88,6 +92,8 @@ fun SensorDiagnosticsScreen(
         }
     }
 
+    val hazeState = rememberHazeState()
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -96,6 +102,7 @@ fun SensorDiagnosticsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .hazeSource(state = hazeState)
                 .padding(top = topBarClearance),
         ) {
             when {
@@ -125,10 +132,20 @@ fun SensorDiagnosticsScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             Spacer(modifier = Modifier.height(24.dp))
-                            OutlinedButton(onClick = viewModel::loadSensors) {
+                            OutlinedButton(
+                                onClick = viewModel::loadSensors,
+                                shape = com.escapebranch.unfilter.core.theme.UnfilterButtonStyle.shape,
+                                border = com.escapebranch.unfilter.core.theme.UnfilterButtonStyle.outlinedBorder(
+                                    MaterialTheme.colorScheme.onSurface,
+                                ),
+                                contentPadding = com.escapebranch.unfilter.core.theme.UnfilterButtonStyle.contentPadding,
+                            ) {
                                 Icon(Icons.Rounded.Refresh, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.retry_label))
+                                Text(
+                                    text = stringResource(R.string.retry_label),
+                                    style = com.escapebranch.unfilter.core.theme.UnfilterButtonStyle.textStyle,
+                                )
                             }
                         }
                     }
@@ -231,6 +248,7 @@ fun SensorDiagnosticsScreen(
             actions = { SensorBetaBadge() },
         )
     }
+    }
 }
 
 @Composable
@@ -298,7 +316,6 @@ private fun SensorSearchInput(
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 15.sp,
                 ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth(),

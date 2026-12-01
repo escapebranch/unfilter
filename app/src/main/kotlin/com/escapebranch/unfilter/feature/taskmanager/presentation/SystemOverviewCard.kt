@@ -286,7 +286,7 @@ private fun CompactRamBar(
     val ratio = if (totalMb > 0) (usedMb.toFloat() / totalMb.toFloat()).coerceIn(0f, 1f) else 0f
     val animatedRatio by animateFloatAsState(
         targetValue = ratio,
-        animationSpec = tween(durationMillis = 500),
+        animationSpec = tween(durationMillis = 500, easing = com.escapebranch.unfilter.core.theme.AppMotion.EaseOutCubic),
         label = "RamBar",
     )
 

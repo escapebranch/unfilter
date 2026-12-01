@@ -41,11 +41,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +71,7 @@ import androidx.lifecycle.viewModelScope
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.theme.AppColors
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumModalHeader
 import com.escapebranch.unfilter.core.ui.StackVectorIcon
 import kotlinx.coroutines.delay
@@ -265,6 +269,7 @@ fun SearchScreen(
     val listState = rememberLazyListState()
     val isDark = LocalIsDarkTheme.current
     val focusRequester = remember { FocusRequester() }
+    val hazeState = rememberHazeState()
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -280,6 +285,7 @@ fun SearchScreen(
         }
     }
 
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -290,15 +296,18 @@ fun SearchScreen(
                 .padding(innerPadding)
                 .safeDrawingPadding(),
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize().hazeSource(state = hazeState)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp)
-                        .padding(start = 4.dp, end = 20.dp),
+                        .padding(end = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = onBack) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.width(56.dp),
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "Back",
@@ -342,17 +351,14 @@ fun SearchScreen(
                             )
                         }
                         if (query.isNotEmpty()) {
-                            IconButton(
-                                onClick = { viewModel.clearQuery() },
-                                modifier = Modifier.size(32.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Clear",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Clear",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .clickable { viewModel.clearQuery() },
+                            )
                         }
                     }
                     Spacer(modifier = Modifier.width(12.dp))
@@ -381,13 +387,13 @@ fun SearchScreen(
                                 imageVector = Icons.Rounded.SearchOff,
                                 contentDescription = null,
                                 modifier = Modifier.size(64.dp),
-                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = stringResource(R.string.no_apps_found),
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                                 ),
                             )
                         }
@@ -416,5 +422,6 @@ fun SearchScreen(
                 modifier = Modifier.align(Alignment.CenterStart),
             )
         }
+    }
     }
 }

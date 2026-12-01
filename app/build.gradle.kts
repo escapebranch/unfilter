@@ -139,6 +139,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.svg)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.haze)
 
     implementation(libs.play.app.update)
     implementation(libs.play.app.update.ktx)

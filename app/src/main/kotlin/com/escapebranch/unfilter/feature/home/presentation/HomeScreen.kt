@@ -4,12 +4,16 @@ import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,7 +38,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AppBlocking
+import androidx.compose.material.icons.outlined.AppBlocking
 import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Radar
@@ -92,9 +97,12 @@ import com.escapebranch.unfilter.core.logging.LoggingService
 import com.escapebranch.unfilter.core.theme.HomeDimensions
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.BackToTopFab
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumSnackbar
 import com.escapebranch.unfilter.core.ui.ShimmerBox
 import com.escapebranch.unfilter.core.ui.softShadow
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.escapebranch.unfilter.engine.DeviceApp
 import com.escapebranch.unfilter.engine.InAppUpdateAvailability
 import com.escapebranch.unfilter.feature.apps.data.AppsState
@@ -160,10 +168,14 @@ fun HomeScreen(
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val listState = rememberLazyListState()
+    val hazeState = rememberHazeState()
+    val density = LocalDensity.current
 
     val showBackToTop by remember {
         derivedStateOf {
-            listState.firstVisibleItemIndex > 4 || listState.firstVisibleItemScrollOffset > 300
+            val approxPx = listState.firstVisibleItemIndex * with(density) { 108.dp.toPx() } +
+                listState.firstVisibleItemScrollOffset
+            approxPx > with(density) { 300.dp.toPx() }
         }
     }
 
@@ -193,133 +205,134 @@ fun HomeScreen(
         scope.launch { drawerState.close() }
     }
 
-    // Right-side drawer via RTL layout direction wrapper (resetting to LTR inside children)
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        ModalNavigationDrawer(
-            drawerState = drawerState,
-            drawerContent = {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    AppDrawerContent(
-                        themeMode = themeMode,
-                        appVersion = viewModel.appVersion,
-                        isUpdateAvailable = updateInfo.availability == InAppUpdateAvailability.AVAILABLE,
-                        githubStars = githubStars,
-                        contributors = contributors,
-                        contributorsLoading = contributorsLoading,
-                        actionsManager = viewModel.actionsManager,
-                        onThemeModeChange = viewModel::setThemeMode,
-                        onClose = { scope.launch { drawerState.close() } },
-                        onNavigateLanguage = onNavigateToLanguage,
-                        onNavigateAnalytics = onNavigateToAnalytics,
-                        onNavigateStorage = onNavigateToStorage,
-                        onNavigateTaskManager = onNavigateToTaskManager,
-                        onNavigateDeeplinkTester = onNavigateToDeeplinkTester,
-                        onNavigateSensorDiagnostics = onNavigateToSensorDiagnostics,
-                        onNavigatePrivacy = onNavigateToPrivacy,
-                        onNavigateAbout = onNavigateToAbout,
-                        onNavigateSponsors = onNavigateToSponsors,
-                        onNavigateContributors = onNavigateToContributors,
-                        onReportIssue = { showReportIssue = true },
-                    )
-                }
-            },
-        ) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                HomeMainScaffold(
-                    appsState = appsState,
-                    filteredApps = filteredApps,
-                    selectedCategory = selectedCategory,
-                    selectedTechStack = selectedTechStack,
-                    hasUpdateBadge = updateInfo.availability == InAppUpdateAvailability.AVAILABLE,
-                    showSmartScanHint = showSmartScanHint,
-                    showCountBadge = showCountBadge,
-                    showBackToTop = showBackToTop,
-                    listState = listState,
-                    snackbarHostState = snackbarHostState,
-                    iconLoader = viewModel.iconLoader,
-                    onOpenScanOptions = {
-                        viewModel.dismissSmartScanHint()
-                        showScanOptions = true
+    val shareLogsSubject = stringResource(R.string.share_logs)
+
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Right-side drawer via RTL layout direction wrapper (resetting to LTR inside children)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                ModalNavigationDrawer(
+                    drawerState = drawerState,
+                    drawerContent = {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            AppDrawerContent(
+                                themeMode = themeMode,
+                                appVersion = viewModel.appVersion,
+                                isUpdateAvailable = updateInfo.availability == InAppUpdateAvailability.AVAILABLE,
+                                githubStars = githubStars,
+                                contributors = contributors,
+                                contributorsLoading = contributorsLoading,
+                                actionsManager = viewModel.actionsManager,
+                                onThemeModeChange = viewModel::setThemeMode,
+                                onClose = { scope.launch { drawerState.close() } },
+                                onNavigateLanguage = onNavigateToLanguage,
+                                onNavigateAnalytics = onNavigateToAnalytics,
+                                onNavigateStorage = onNavigateToStorage,
+                                onNavigateTaskManager = onNavigateToTaskManager,
+                                onNavigateDeeplinkTester = onNavigateToDeeplinkTester,
+                                onNavigateSensorDiagnostics = onNavigateToSensorDiagnostics,
+                                onNavigatePrivacy = onNavigateToPrivacy,
+                                onNavigateAbout = onNavigateToAbout,
+                                onNavigateSponsors = onNavigateToSponsors,
+                                onNavigateContributors = onNavigateToContributors,
+                                onReportIssue = { showReportIssue = true },
+                            )
+                        }
                     },
-                    onDismissSmartScanHint = viewModel::dismissSmartScanHint,
-                    onOpenDrawer = { scope.launch { drawerState.open() } },
-                    onOpenSearch = onNavigateToSearch,
-                    onSelectCategory = viewModel::setCategory,
-                    onSelectTechStack = viewModel::setTechStack,
-                    onAppClick = onNavigateToAppDetails,
-                    onScrollToTop = { scope.launch { listState.animateScrollToItem(0) } },
-                    updateOverlay = {
-                        VersionGateOverlay(
-                            updateInfo = updateInfo,
-                            installState = installState,
-                            dismissed = updateBannerDismissed,
-                            onStartUpdate = {
-                                viewModel.updateManager.startFlexibleUpdate(updateLauncher)
+                ) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        HomeMainScaffold(
+                            appsState = appsState,
+                            filteredApps = filteredApps,
+                            selectedCategory = selectedCategory,
+                            selectedTechStack = selectedTechStack,
+                            hasUpdateBadge = updateInfo.availability == InAppUpdateAvailability.AVAILABLE,
+                            showSmartScanHint = showSmartScanHint,
+                            showCountBadge = showCountBadge,
+                            showBackToTop = showBackToTop,
+                            listState = listState,
+                            snackbarHostState = snackbarHostState,
+                            hazeState = hazeState,
+                            iconLoader = viewModel.iconLoader,
+                            onOpenScanOptions = {
+                                viewModel.dismissSmartScanHint()
+                                showScanOptions = true
                             },
-                            onCompleteUpdate = { viewModel.updateManager.completeUpdate() },
-                            onDismiss = viewModel::dismissUpdateBanner,
-                            modifier = Modifier.align(Alignment.BottomCenter),
+                            onDismissSmartScanHint = viewModel::dismissSmartScanHint,
+                            onOpenDrawer = { scope.launch { drawerState.open() } },
+                            onOpenSearch = onNavigateToSearch,
+                            onSelectCategory = viewModel::setCategory,
+                            onSelectTechStack = viewModel::setTechStack,
+                            onAppClick = onNavigateToAppDetails,
+                            onScrollToTop = { scope.launch { listState.animateScrollToItem(0) } },
+                            updateOverlay = {
+                                VersionGateOverlay(
+                                    updateInfo = updateInfo,
+                                    installState = installState,
+                                    dismissed = updateBannerDismissed,
+                                    onStartUpdate = {
+                                        viewModel.updateManager.startFlexibleUpdate(updateLauncher)
+                                    },
+                                    onCompleteUpdate = { viewModel.updateManager.completeUpdate() },
+                                    onDismiss = viewModel::dismissUpdateBanner,
+                                    modifier = Modifier.align(Alignment.BottomCenter),
+                                )
+                            },
                         )
-                    },
-                )
-            }
-        }
-    }
-
-    if (showPermissionDialog) {
-        PermissionDialog(
-            isPermanent = true,
-            onGrantClick = { viewModel.requestUsagePermission() },
-            onDismiss = { viewModel.dismissPermissionDialog() },
-        )
-    }
-
-    if (showScanOptions) {
-        ScanOptionsDialog(
-            onFullScan = {
-                showScanOptions = false
-                onNavigateToScan()
-            },
-            onRevalidate = {
-                showScanOptions = false
-                viewModel.triggerSmartRevalidate()
-            },
-            onDismiss = { showScanOptions = false },
-        )
-    }
-
-    if (isRevalidating) {
-        RevalidateLoadingDialog()
-    }
-
-    if (showReportIssue) {
-        val shareLogsSubject = stringResource(R.string.share_logs)
-        ReportIssueDialog(
-            onReportBug = {
-                showReportIssue = false
-                viewModel.actionsManager.openUrl("https://github.com/r4khul/unfilter/issues")
-            },
-            onViewLogs = {
-                showReportIssue = false
-                onNavigateToLogs()
-            },
-            onExportLogs = {
-                showReportIssue = false
-                scope.launch {
-                    try {
-                        val zipFile = LoggingService.exportLogsZip(context)
-                        viewModel.actionsManager.shareFile(
-                            file = zipFile,
-                            mimeType = "application/zip",
-                            subject = shareLogsSubject,
-                        )
-                    } catch (e: Exception) {
-                        snackbarHostState.showSnackbar("Failed to export logs: ${e.message}")
                     }
                 }
-            },
-            onDismiss = { showReportIssue = false },
-        )
+            }
+
+            PermissionDialog(
+                visible = showPermissionDialog,
+                isPermanent = true,
+                onGrantClick = { viewModel.requestUsagePermission() },
+                onDismiss = { viewModel.dismissPermissionDialog() },
+            )
+
+            ScanOptionsDialog(
+                visible = showScanOptions,
+                onFullScan = {
+                    showScanOptions = false
+                    onNavigateToScan()
+                },
+                onRevalidate = {
+                    showScanOptions = false
+                    viewModel.triggerSmartRevalidate()
+                },
+                onDismiss = { showScanOptions = false },
+            )
+
+            RevalidateLoadingDialog(visible = isRevalidating)
+
+            ReportIssueDialog(
+                visible = showReportIssue,
+                onReportBug = {
+                    showReportIssue = false
+                    viewModel.actionsManager.openUrl("https://github.com/r4khul/unfilter/issues")
+                },
+                onViewLogs = {
+                    showReportIssue = false
+                    onNavigateToLogs()
+                },
+                onExportLogs = {
+                    showReportIssue = false
+                    scope.launch {
+                        try {
+                            val zipFile = LoggingService.exportLogsZip(context)
+                            viewModel.actionsManager.shareFile(
+                                file = zipFile,
+                                mimeType = "application/zip",
+                                subject = shareLogsSubject,
+                            )
+                        } catch (e: Exception) {
+                            snackbarHostState.showSnackbar("Failed to export logs: ${e.message}")
+                        }
+                    }
+                },
+                onDismiss = { showReportIssue = false },
+            )
+        }
     }
 }
 
@@ -335,6 +348,7 @@ private fun HomeMainScaffold(
     showBackToTop: Boolean,
     listState: androidx.compose.foundation.lazy.LazyListState,
     snackbarHostState: SnackbarHostState,
+    hazeState: dev.chrisbanes.haze.HazeState,
     iconLoader: com.escapebranch.unfilter.engine.AppIconLoader,
     onOpenScanOptions: () -> Unit,
     onDismissSmartScanHint: () -> Unit,
@@ -414,7 +428,11 @@ private fun HomeMainScaffold(
                 .onGloballyPositioned { coords -> screenWidthPx = coords.size.width.toFloat() }
                 .nestedScroll(nestedScrollConnection),
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeSource(state = hazeState),
+            ) {
                 // Collapsing Top Header occupies its exact height in Column so scroll content never 2x jumps
                 HomeCollapsingHeader(
                     statusBarTop = statusBarTop,
@@ -434,71 +452,90 @@ private fun HomeMainScaffold(
                     onSelectTechStack = onSelectTechStack,
                 )
 
-                Box(
+                val bodyKey = when {
+                    appsState is AppsState.Error -> "error"
+                    isLoading -> "loading"
+                    filteredApps.isEmpty() -> "empty"
+                    else -> "data"
+                }
+
+                AnimatedContent(
+                    targetState = bodyKey,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                ) {
-                    when (appsState) {
-                        is AppsState.Error -> {
+                    transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+                    label = "home_body_state",
+                ) { stateKey ->
+                    when (stateKey) {
+                        "error" -> {
+                            val errMsg = (appsState as? AppsState.Error)?.message.orEmpty()
                             Box(
                                 modifier = Modifier.fillMaxSize().padding(24.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = stringResource(R.string.something_went_wrong_scanning) + appsState.message,
+                                    text = stringResource(R.string.something_went_wrong_scanning) + errMsg,
                                     textAlign = TextAlign.Center,
                                     style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.error),
                                 )
                             }
                         }
-                        else -> {
-                            if (!isLoading && filteredApps.isEmpty()) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.AppBlocking,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(64.dp),
-                                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                                        )
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        Text(
-                                            text = stringResource(R.string.no_apps_found),
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                                            ),
-                                        )
-                                    }
-                                }
-                            } else {
-                                LazyColumn(
-                                    state = listState,
-                                    modifier = Modifier.fillMaxSize(),
-                                    userScrollEnabled = !isLoading,
-                                    contentPadding = PaddingValues(
-                                        start = 20.dp,
-                                        end = 20.dp,
-                                        top = 10.dp,
-                                        bottom = 20.dp + navBarBottom,
-                                    ),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    if (isLoading) {
-                                        items(10) {
-                                            AppCardSkeleton()
-                                        }
-                                    } else {
-                                        items(filteredApps, key = { it.packageName }) { app ->
-                                            AppCard(
-                                                app = app,
-                                                iconLoader = iconLoader,
-                                                onClick = { onAppClick(app) },
+                        "empty" -> {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(20.dp),
+                            ) {
+                                item {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillParentMaxWidth()
+                                            .fillParentMaxHeight(0.75f),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.AppBlocking,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(64.dp),
+                                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                                            )
+                                            Spacer(modifier = Modifier.height(16.dp))
+                                            Text(
+                                                text = stringResource(R.string.no_apps_found),
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                                                ),
                                             )
                                         }
+                                    }
+                                }
+                            }
+                        }
+                        else -> {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                userScrollEnabled = !isLoading,
+                                contentPadding = PaddingValues(
+                                    start = 20.dp,
+                                    end = 20.dp,
+                                    top = 10.dp,
+                                    bottom = 32.dp + navBarBottom,
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                if (isLoading) {
+                                    items(10) {
+                                        AppCardSkeleton()
+                                    }
+                                } else {
+                                    items(filteredApps, key = { it.packageName }) { app ->
+                                        AppCard(
+                                            app = app,
+                                            iconLoader = iconLoader,
+                                            onClick = { onAppClick(app) },
+                                        )
                                     }
                                 }
                             }
@@ -509,7 +546,7 @@ private fun HomeMainScaffold(
 
             AppCountOverlayBadge(
                 count = if (isLoading) 10 else filteredApps.size,
-                isVisible = showCountBadge && !isLoading,
+                isVisible = showCountBadge,
                 modifier = Modifier.align(Alignment.CenterStart),
             )
 
@@ -518,6 +555,18 @@ private fun HomeMainScaffold(
                 with(density) { pxOffset.toDp() }.coerceIn(16.dp, 180.dp)
             } else {
                 48.dp
+            }
+
+            if (showSmartScanHint) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onDismissSmartScanHint,
+                        ),
+                )
             }
 
             SmartScanPopover(
@@ -661,6 +710,11 @@ private fun HomeCollapsingHeader(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(
+                    MaterialTheme.colorScheme.background.copy(
+                        alpha = if (collapsePercent > 0.8f) 0.90f else 0f,
+                    ),
+                )
                 .padding(top = statusBarTop),
         ) {
             Row(
@@ -773,10 +827,15 @@ private fun HomeCollapsingHeader(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
 
-                // Settings Drawer Menu button
-                Box {
+                // Settings Drawer Menu button (48.dp minimum touch target, 8.dp left padding matching Flutter IconButton)
+                Box(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .padding(start = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Box(
                         modifier = Modifier
                             .softShadow(
@@ -812,7 +871,7 @@ private fun HomeCollapsingHeader(
                                 .softShadow(
                                     color = MaterialTheme.colorScheme.error.copy(alpha = 0.2f),
                                     blurRadius = 4.dp,
-                                    offsetY = 1.dp,
+                                    offsetY = 2.dp,
                                     isCircle = true,
                                 )
                                 .clip(CircleShape)
@@ -827,7 +886,7 @@ private fun HomeCollapsingHeader(
         if (collapsePercent > 0.95f) {
             HorizontalDivider(
                 modifier = Modifier.align(Alignment.BottomCenter),
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.10f),
             )
         }
     }

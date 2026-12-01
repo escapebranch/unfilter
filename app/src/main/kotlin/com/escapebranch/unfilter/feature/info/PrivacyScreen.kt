@@ -28,7 +28,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.ui.ExternalLinkTile
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
 
@@ -58,7 +62,9 @@ fun PrivacyScreen(
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val topBarClearance = statusTop + 62.dp
+    val hazeState = rememberHazeState()
 
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -66,10 +72,10 @@ fun PrivacyScreen(
     ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
             contentPadding = PaddingValues(
                 top = topBarClearance + 12.dp,
-                bottom = navBottom + 32.dp,
+                bottom = navBottom + 44.dp,
                 start = 24.dp,
                 end = 24.dp,
             ),
@@ -80,7 +86,7 @@ fun PrivacyScreen(
                     style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-1).sp,
-                        lineHeight = 32.sp,
+                        lineHeight = androidx.compose.ui.unit.TextUnit(1.1f, androidx.compose.ui.unit.TextUnitType.Em),
                     ),
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -88,7 +94,8 @@ fun PrivacyScreen(
                     text = stringResource(R.string.privacy_intro),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                        lineHeight = 25.sp,
+                        fontSize = 16.sp,
+                        lineHeight = androidx.compose.ui.unit.TextUnit(1.6f, androidx.compose.ui.unit.TextUnitType.Em),
                     ),
                 )
                 Spacer(modifier = Modifier.height(24.dp))
@@ -104,7 +111,7 @@ fun PrivacyScreen(
                     url = "https://unfilter-web.vercel.app/terms",
                     actionsManager = actionsManager,
                 )
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(48.dp))
             }
 
             item(key = "local") {
@@ -137,7 +144,7 @@ fun PrivacyScreen(
             }
 
             item(key = "cta") {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(20.dp))
                 GithubCtaCard(actionsManager = actionsManager)
             }
         }
@@ -149,6 +156,7 @@ fun PrivacyScreen(
             onBack = onBack,
             isScrolling = isScrolling,
         )
+    }
     }
 }
 

@@ -48,6 +48,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import com.escapebranch.unfilter.core.theme.AppColors
+import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -143,32 +149,38 @@ fun ScanScreen(
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = {
-            SnackbarHost(snackbarHostState) { data ->
-                PremiumSnackbar(data = data, isError = snackbarIsError)
-            }
-        },
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .safeDrawingPadding(),
-            contentAlignment = Alignment.Center,
-        ) {
-            ScanProgressWidget(progress = progress)
-        }
-    }
+    val hazeState = rememberHazeState()
 
-    if (showPermDialog) {
-        PermissionDialog(
-            isPermanent = false,
-            onGrantClick = { viewModel.requestUsagePermission() },
-            onDismiss = { viewModel.dismissPermissionDialogAndScan() },
-        )
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                snackbarHost = {
+                    SnackbarHost(snackbarHostState) { data ->
+                        PremiumSnackbar(data = data, isError = snackbarIsError)
+                    }
+                },
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .hazeSource(state = hazeState)
+                        .padding(innerPadding)
+                        .safeDrawingPadding(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ScanProgressWidget(progress = progress)
+                }
+            }
+
+            PermissionDialog(
+                visible = showPermDialog,
+                isPermanent = false,
+                onGrantClick = { viewModel.requestUsagePermission() },
+                onDismiss = { viewModel.dismissPermissionDialogAndScan() },
+            )
+        }
     }
 
     errorDialogReport?.let { report ->
@@ -283,7 +295,7 @@ private fun ScanProgressWidget(progress: ScanProgress) {
                 .padding(horizontal = 32.dp)
                 .height(48.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(if (isDark) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant)
+                .background(if (isDark) MaterialTheme.colorScheme.surface else AppColors.UltraLightGrey)
                 .border(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
@@ -432,6 +444,7 @@ private fun ErrorReportDialog(
                         text = stringResource(R.string.close_label),
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp,
                     )
                 }
             }

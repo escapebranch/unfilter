@@ -32,8 +32,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.SectionContainer
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
@@ -86,6 +90,8 @@ fun SensorDetailScreen(
     val icon = SensorUtils.getSensorIcon(uiState.sensorType)
     val description = SensorUtils.getSensorDescription(uiState.sensorType)
 
+    val hazeState = rememberHazeState()
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -93,9 +99,9 @@ fun SensorDetailScreen(
     ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
             contentPadding = PaddingValues(
-                top = topBarClearance + 16.dp,
+                top = topBarClearance + 12.dp,
                 bottom = navBottom + 40.dp,
             ),
         ) {
@@ -108,7 +114,7 @@ fun SensorDetailScreen(
                         .background(MaterialTheme.colorScheme.surface)
                         .border(
                             1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.20f),
                             RoundedCornerShape(20.dp),
                         )
                         .padding(16.dp),
@@ -145,7 +151,7 @@ fun SensorDetailScreen(
                             text = description,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                                lineHeight = 19.sp,
+                                lineHeight = androidx.compose.ui.unit.TextUnit(1.4f, androidx.compose.ui.unit.TextUnitType.Em),
                             ),
                         )
                     }
@@ -239,5 +245,6 @@ fun SensorDetailScreen(
             isScrolling = isScrolling,
             actions = { SensorBetaBadge() },
         )
+    }
     }
 }

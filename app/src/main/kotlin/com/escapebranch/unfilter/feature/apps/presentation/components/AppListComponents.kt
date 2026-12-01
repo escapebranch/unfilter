@@ -71,8 +71,10 @@ import com.escapebranch.unfilter.core.theme.AppBorderRadius
 import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.AppIconImage
+import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.ShimmerBox
 import com.escapebranch.unfilter.core.ui.StackVectorIcon
+import com.escapebranch.unfilter.core.ui.glassEffect
 import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.core.util.Formatters
 import com.escapebranch.unfilter.core.util.StackUtils
@@ -277,6 +279,7 @@ fun CategorySlider(
                 onClick = { onSelectCategory(cat) },
             )
         }
+        Spacer(modifier = Modifier.width(if (isCompact) 8.dp else 12.dp))
     }
 }
 
@@ -303,8 +306,16 @@ private fun CategoryChip(
     } else {
         MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
     }
-    val bgColor by animateColorAsState(targetBg, animationSpec = tween(200), label = "chip_bg")
-    val borderColor by animateColorAsState(targetBorder, animationSpec = tween(200), label = "chip_border")
+    val bgColor by animateColorAsState(
+        targetValue = targetBg,
+        animationSpec = tween(200, easing = AppMotion.EaseInOut),
+        label = "chip_bg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = targetBorder,
+        animationSpec = tween(200, easing = AppMotion.EaseInOut),
+        label = "chip_border",
+    )
 
     val fgColor = if (isSelected) {
         MaterialTheme.colorScheme.onPrimary
@@ -363,33 +374,36 @@ fun AppCountOverlayBadge(
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalIsDarkTheme.current
+    val hazeState = LocalHazeState.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val slideOffsetPx = with(density) { 80.dp.roundToPx() }
     val shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp)
     val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-    val bgColor = if (isDark) Color.Black.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.85f)
+    val glassTint = if (isDark) Color.Black.copy(alpha = 0.50f) else Color.White.copy(alpha = 0.60f)
+    val fallbackBg = if (isDark) Color.Black.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.85f)
 
     AnimatedVisibility(
         visible = isVisible,
         modifier = modifier,
         enter = slideInHorizontally(
-            initialOffsetX = { -it },
+            initialOffsetX = { -slideOffsetPx },
             animationSpec = tween(500, easing = AppMotion.EaseOutQuart),
         ) + fadeIn(tween(400, delayMillis = 100, easing = AppMotion.EaseOut)),
         exit = slideOutHorizontally(
-            targetOffsetX = { -it },
+            targetOffsetX = { -slideOffsetPx },
             animationSpec = tween(500, easing = AppMotion.EaseInQuad),
-        ) + fadeOut(tween(250)),
+        ) + fadeOut(tween(250, easing = AppMotion.EaseIn)),
     ) {
         Column(
             modifier = Modifier
-                .softShadow(
-                    color = Color.Black.copy(alpha = 0.1f),
-                    blurRadius = 10.dp,
-                    offsetX = 2.dp,
-                    offsetY = 4.dp,
-                    cornerRadius = 12.dp,
-                )
                 .clip(shape)
-                .background(bgColor)
+                .glassEffect(
+                    hazeState = hazeState,
+                    tintColor = glassTint,
+                    blurRadius = 16.dp,
+                    backgroundColor = MaterialTheme.colorScheme.background,
+                    fallbackColor = fallbackBg,
+                )
                 .drawBehind {
                     val r = 12.dp.toPx()
                     val strokePx = 1.dp.toPx()
@@ -409,7 +423,10 @@ fun AppCountOverlayBadge(
                     }
                     drawPath(path = path, color = borderColor, style = Stroke(width = strokePx))
                 }
-                .animateContentSize(tween(300, easing = AppMotion.EaseOutExpo))
+                .animateContentSize(
+                    animationSpec = tween(300, easing = AppMotion.EaseOutExpo),
+                    alignment = Alignment.CenterStart,
+                )
                 .padding(vertical = 16.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -427,8 +444,8 @@ fun AppCountOverlayBadge(
                 AnimatedContent(
                     targetState = count,
                     transitionSpec = {
-                        (fadeIn(tween(300)) + scaleIn(initialScale = 0.85f, animationSpec = tween(300)))
-                            .togetherWith(fadeOut(tween(300)) + scaleOut(targetScale = 0.85f, animationSpec = tween(300)))
+                        (fadeIn(tween(300)) + scaleIn(initialScale = 0f, animationSpec = tween(300)))
+                            .togetherWith(fadeOut(tween(300)) + scaleOut(targetScale = 0f, animationSpec = tween(300)))
                     },
                     label = "app_count_badge",
                 ) { value ->
