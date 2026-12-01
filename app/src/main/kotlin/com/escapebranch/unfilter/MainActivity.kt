@@ -1,19 +1,20 @@
 package com.escapebranch.unfilter
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.escapebranch.unfilter.core.navigation.AppRoute
 import com.escapebranch.unfilter.core.navigation.UnfilterNavHost
 import com.escapebranch.unfilter.core.preferences.UserPreferencesRepository
@@ -39,6 +40,9 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var reviewService: ReviewService
 
+    private val immediateUpdateLauncher =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         enableEdgeToEdge()
@@ -48,8 +52,12 @@ class MainActivity : AppCompatActivity() {
         splashScreen.setKeepOnScreenCondition { startRoute == null }
 
         setContent {
-            val themeMode by prefsRepository.themeModeFlow.collectAsState(initial = AppThemeMode.SYSTEM)
-            val localeCode by prefsRepository.localeCodeFlow.collectAsState(initial = null)
+            val themeMode by prefsRepository.themeModeFlow.collectAsStateWithLifecycle(
+                initialValue = AppThemeMode.SYSTEM,
+            )
+            val localeCode by prefsRepository.localeCodeFlow.collectAsStateWithLifecycle(
+                initialValue = null,
+            )
             val systemDark = isSystemInDarkTheme()
             val isDark = when (themeMode) {
                 AppThemeMode.SYSTEM -> systemDark
@@ -65,12 +73,23 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            LaunchedEffect(isDark) {
-                val controller = WindowCompat.getInsetsController(window, window.decorView)
-                controller.isAppearanceLightStatusBars = !isDark
-                controller.isAppearanceLightNavigationBars = !isDark
-                @Suppress("DEPRECATION")
-                window.navigationBarColor = if (isDark) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+            DisposableEffect(isDark) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(
+                            AndroidColor.TRANSPARENT,
+                            AndroidColor.argb(0x80, 0x1B, 0x1B, 0x1B),
+                        )
+                    },
+                )
+                onDispose {}
             }
 
             UnfilterTheme(themeMode = themeMode, localeCode = localeCode) {
@@ -86,7 +105,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        updateManager.handleOnResume(this)
+        updateManager.handleOnResume(immediateUpdateLauncher)
     }
 
     override fun onDestroy() {

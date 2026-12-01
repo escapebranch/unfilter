@@ -9,7 +9,11 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.util.Calendar
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,10 +41,9 @@ class BatteryAnalyzer @Inject constructor(
             ?: return BatteryImpactData(emptyList(), emptyList(), System.currentTimeMillis())
 
         return try {
-            val calendar = Calendar.getInstance()
-            val endTime = calendar.timeInMillis
-            calendar.add(Calendar.HOUR_OF_DAY, -hoursBack)
-            val startTime = calendar.timeInMillis
+            val endInstant = Instant.now()
+            val endTime = endInstant.toEpochMilli()
+            val startTime = endInstant.minus(hoursBack.toLong(), ChronoUnit.HOURS).toEpochMilli()
 
             val usageEvents = manager.queryEvents(startTime, endTime)
             val appStats = mutableMapOf<String, AppBatteryStats>()
@@ -52,15 +55,12 @@ class BatteryAnalyzer @Inject constructor(
                 val packageName = currentEvent.packageName ?: continue
                 val stats = appStats.getOrPut(packageName) { AppBatteryStats(packageName) }
 
-                @Suppress("DEPRECATION")
-                when (currentEvent.eventType) {
-                    UsageEvents.Event.ACTIVITY_RESUMED,
-                    UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                when {
+                    isForegroundEvent(currentEvent.eventType) -> {
                         foregroundStartTimes[packageName] = currentEvent.timeStamp
                         stats.foregroundTransitions++
                     }
-                    UsageEvents.Event.ACTIVITY_PAUSED,
-                    UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                    isBackgroundEvent(currentEvent.eventType) -> {
                         val startTs = foregroundStartTimes.remove(packageName)
                         if (startTs != null) {
                             stats.totalForegroundTimeMs += (currentEvent.timeStamp - startTs).coerceAtLeast(0L)
@@ -68,7 +68,7 @@ class BatteryAnalyzer @Inject constructor(
                     }
                 }
 
-                if (currentEvent.eventType == UsageEvents.Event.ACTIVITY_RESUMED) {
+                if (isForegroundEvent(currentEvent.eventType)) {
                     val lastActivity = stats.lastActivityTimestamp
                     if (lastActivity > 0 && currentEvent.timeStamp - lastActivity > 60_000L) {
                         stats.wakeupCount++
@@ -93,7 +93,7 @@ class BatteryAnalyzer @Inject constructor(
 
             for ((packageName, stats) in appStats) {
                 try {
-                    val appInfo = packageManager.getApplicationInfo(packageName, 0)
+                    val appInfo = packageManager.getApplicationInfoCompat(packageName, 0)
                     val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
                     if (launchIntent == null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0) {
                         val isKnownSystemApp = packageName.contains("google") ||
@@ -145,25 +145,18 @@ class BatteryAnalyzer @Inject constructor(
     fun getAppBatteryHistory(packageName: String, daysBack: Int = 7): List<DailyBatteryUsage> {
         val manager = usageStatsManager ?: return emptyList()
         val results = mutableListOf<DailyBatteryUsage>()
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
 
         for (day in 0 until daysBack) {
-            val endCal = Calendar.getInstance().apply {
-                add(Calendar.DAY_OF_YEAR, -day)
-                set(Calendar.HOUR_OF_DAY, 23)
-                set(Calendar.MINUTE, 59)
-                set(Calendar.SECOND, 59)
-            }
-            val startCal = Calendar.getInstance().apply {
-                add(Calendar.DAY_OF_YEAR, -day)
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-            }
+            val targetDate = today.minusDays(day.toLong())
+            val dayStartMillis = targetDate.atStartOfDay(zone).toInstant().toEpochMilli()
+            val dayEndMillis = targetDate.atTime(LocalTime.of(23, 59, 59)).atZone(zone).toInstant().toEpochMilli()
 
             val usageStats = manager.queryUsageStats(
                 UsageStatsManager.INTERVAL_DAILY,
-                startCal.timeInMillis,
-                endCal.timeInMillis,
+                dayStartMillis,
+                dayEndMillis,
             ) ?: emptyList()
 
             var foregroundTime = 0L
@@ -175,7 +168,7 @@ class BatteryAnalyzer @Inject constructor(
             val estimatedDrain = ((foregroundTime.toDouble() / 3_600_000.0) * 1.5).coerceAtMost(15.0)
             results.add(
                 DailyBatteryUsage(
-                    dateMillis = startCal.timeInMillis,
+                    dateMillis = dayStartMillis,
                     foregroundTimeMs = foregroundTime,
                     estimatedDrain = estimatedDrain,
                 ),
@@ -183,6 +176,22 @@ class BatteryAnalyzer @Inject constructor(
         }
         return results.reversed()
     }
+
+    private fun isForegroundEvent(eventType: Int): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            eventType == UsageEvents.Event.ACTIVITY_RESUMED
+        } else {
+            @Suppress("DEPRECATION")
+            eventType == UsageEvents.Event.MOVE_TO_FOREGROUND || eventType == UsageEvents.Event.ACTIVITY_RESUMED
+        }
+
+    private fun isBackgroundEvent(eventType: Int): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            eventType == UsageEvents.Event.ACTIVITY_PAUSED
+        } else {
+            @Suppress("DEPRECATION")
+            eventType == UsageEvents.Event.MOVE_TO_BACKGROUND || eventType == UsageEvents.Event.ACTIVITY_PAUSED
+        }
 
     fun isBatteryCharging(): Boolean {
         val bm = batteryManager ?: return false

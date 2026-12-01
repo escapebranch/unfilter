@@ -36,7 +36,7 @@ class AppIconLoader @Inject constructor(
         return withContext(Dispatchers.IO) {
             memoryCache.get(cacheKey)?.let { return@withContext it }
             try {
-                val appInfo = packageManager.getApplicationInfo(packageName, 0)
+                val appInfo = packageManager.getApplicationInfoCompat(packageName, 0)
                 val drawable = packageManager.getApplicationIcon(appInfo)
                 val bitmap = drawableToScaledBitmap(drawable, sizePx)
                 if (bitmap != null) {

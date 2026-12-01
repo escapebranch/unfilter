@@ -53,8 +53,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -90,8 +90,10 @@ import com.escapebranch.unfilter.core.util.Formatters
 import com.escapebranch.unfilter.core.util.StackUtils
 import com.escapebranch.unfilter.engine.DeviceApp
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 @Composable
@@ -105,11 +107,11 @@ fun AppDetailsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var snackbarIsError by remember { mutableStateOf(false) }
 
-    val app by viewModel.app.collectAsState()
-    val isInitialLoading by viewModel.isInitialLoading.collectAsState()
-    val isResyncing by viewModel.isResyncing.collectAsState()
-    val usageHistory by viewModel.usageHistory.collectAsState()
-    val appNotFound by viewModel.appNotFound.collectAsState()
+    val app by viewModel.app.collectAsStateWithLifecycle()
+    val isInitialLoading by viewModel.isInitialLoading.collectAsStateWithLifecycle()
+    val isResyncing by viewModel.isResyncing.collectAsStateWithLifecycle()
+    val usageHistory by viewModel.usageHistory.collectAsStateWithLifecycle()
+    val appNotFound by viewModel.appNotFound.collectAsStateWithLifecycle()
 
     var showShareSheet by remember { mutableStateOf(false) }
     var showFrameworkSheet by remember { mutableStateOf(false) }
@@ -500,7 +502,8 @@ private fun AppHeaderCard(
 private fun AppStatsRow(app: DeviceApp) {
     val isDark = LocalIsDarkTheme.current
     val updatedStr = remember(app.lastUpdateTime) {
-        SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(app.lastUpdateTime))
+        val zdt = Instant.ofEpochMilli(app.lastUpdateTime).atZone(ZoneId.systemDefault())
+        DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()).format(zdt)
     }
 
     Row(
@@ -561,7 +564,8 @@ private fun ActivitySection(
         .toInt()
         .coerceAtLeast(0)
     val installDateStr = remember(app.firstInstallTime) {
-        SimpleDateFormat("MMM d, y", Locale.getDefault()).format(Date(app.firstInstallTime))
+        val zdt = Instant.ofEpochMilli(app.firstInstallTime).atZone(ZoneId.systemDefault())
+        DateTimeFormatter.ofPattern("MMM d, y", Locale.getDefault()).format(zdt)
     }
 
     Column {
@@ -698,7 +702,8 @@ private fun AppInfoSection(
     onCopied: (String) -> Unit,
 ) {
     val installStr = remember(app.firstInstallTime) {
-        SimpleDateFormat.getDateInstance(SimpleDateFormat.MEDIUM).format(Date(app.firstInstallTime))
+        val zdt = Instant.ofEpochMilli(app.firstInstallTime).atZone(ZoneId.systemDefault())
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.getDefault()).format(zdt)
     }
     Column {
         SectionHeader(title = stringResource(R.string.app_details_title))

@@ -23,9 +23,9 @@ class DeepAnalyzer @Inject constructor() {
         preOpenedZip: ZipFile? = null,
     ): DeepAnalysisResult {
         val appInfo = pkg.applicationInfo ?: return DeepAnalysisResult()
-        val installer = getInstallerPackageName(pkg.packageName, pm) ?: "Unknown"
+        val installer = pm.getInstallerPackageNameCompat(pkg.packageName) ?: "Unknown"
 
-        val signatures = getSignatures(pkg)
+        val signatures = pkg.signingCertificateBytesCompat()
         var sha1: String? = null
         var sha256: String? = null
         if (signatures.isNotEmpty()) {
@@ -73,37 +73,6 @@ class DeepAnalyzer @Inject constructor() {
         detectUnityVersion(zip)?.let { techVersions["Unity"] = it }
         detectFlutterVersion(zip)?.let { techVersions["Flutter"] = it }
         detectCordovaVersion(zip)?.let { techVersions["Cordova"] = it }
-    }
-
-    private fun getInstallerPackageName(packageName: String, pm: PackageManager): String? {
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                pm.getInstallSourceInfo(packageName).installingPackageName
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getInstallerPackageName(packageName)
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private fun getSignatures(pkg: PackageInfo): List<ByteArray> {
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val signingInfo = pkg.signingInfo ?: return emptyList()
-                if (signingInfo.hasMultipleSigners()) {
-                    signingInfo.apkContentsSigners.map { it.toByteArray() }
-                } else {
-                    signingInfo.signingCertificateHistory.map { it.toByteArray() }
-                }
-            } else {
-                @Suppress("DEPRECATION")
-                pkg.signatures?.map { it.toByteArray() } ?: emptyList()
-            }
-        } catch (_: Exception) {
-            emptyList()
-        }
     }
 
     private fun getFingerprint(signature: ByteArray, algorithm: String): String {

@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,8 +52,9 @@ import com.escapebranch.unfilter.engine.AppBatteryImpact
 import com.escapebranch.unfilter.engine.AppIconLoader
 import com.escapebranch.unfilter.engine.BatteryImpactData
 import com.escapebranch.unfilter.engine.DailyBatteryUsage
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
@@ -474,7 +476,7 @@ fun BatteryHistoryDialog(
     isLoading: Boolean,
     onDismiss: () -> Unit,
 ) {
-    val dateFormat = SimpleDateFormat("EEE, MMM d", Locale.getDefault())
+    val dateFormat = remember { DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -505,7 +507,9 @@ fun BatteryHistoryDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = dateFormat.format(Date(day.dateMillis)),
+                                text = dateFormat.format(
+                                    Instant.ofEpochMilli(day.dateMillis).atZone(ZoneId.systemDefault()),
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             Text(

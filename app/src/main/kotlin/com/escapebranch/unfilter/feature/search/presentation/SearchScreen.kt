@@ -41,8 +41,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -273,10 +273,10 @@ fun SearchScreen(
     onAppClick: (DeviceApp) -> Unit,
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
-    val apps by viewModel.filteredApps.collectAsState()
-    val query by viewModel.searchQuery.collectAsState()
-    val category by viewModel.selectedCategory.collectAsState()
-    val techStack by viewModel.selectedTechStack.collectAsState()
+    val apps by viewModel.filteredApps.collectAsStateWithLifecycle()
+    val query by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val category by viewModel.selectedCategory.collectAsStateWithLifecycle()
+    val techStack by viewModel.selectedTechStack.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val isDark = LocalIsDarkTheme.current
     val focusRequester = remember { FocusRequester() }

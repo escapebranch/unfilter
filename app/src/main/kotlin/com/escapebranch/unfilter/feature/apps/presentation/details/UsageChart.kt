@@ -42,8 +42,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.engine.AppUsagePoint
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -107,7 +108,8 @@ fun UsageChart(
         else -> stringResource(R.string.daily_average)
     }
     val dateStr = if (isHovering) {
-        SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(focusedPoint.dateMillis))
+        val date = Instant.ofEpochMilli(focusedPoint.dateMillis).atZone(ZoneId.systemDefault())
+        DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()).format(date)
     } else {
         stringResource(R.string.past_range, selectedRange)
     }

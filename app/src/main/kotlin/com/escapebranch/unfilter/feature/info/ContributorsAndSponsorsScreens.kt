@@ -40,8 +40,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -172,7 +172,7 @@ fun ContributorsScreen(
     onBack: () -> Unit,
     viewModel: CommunityViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.contributorsState.collectAsState()
+    val state by viewModel.contributorsState.collectAsStateWithLifecycle()
     val gridState = rememberLazyGridState()
     val isScrolling by remember { derivedStateOf { gridState.isScrollInProgress } }
 
@@ -402,7 +402,7 @@ fun SponsorsScreen(
     onBack: () -> Unit,
     viewModel: CommunityViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.sponsorsState.collectAsState()
+    val state by viewModel.sponsorsState.collectAsStateWithLifecycle()
     val gridState = rememberLazyGridState()
     val isScrolling by remember { derivedStateOf { gridState.isScrollInProgress } }
 

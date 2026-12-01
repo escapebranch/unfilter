@@ -3,23 +3,27 @@ package com.escapebranch.unfilter.engine
 import android.app.Activity
 import android.content.Context
 import android.util.Log
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
 import androidx.compose.runtime.Immutable
 import com.escapebranch.unfilter.BuildConfig
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
 import com.google.android.play.core.install.InstallStateUpdatedListener
 import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
+import com.google.android.play.core.ktx.launchReview
+import com.google.android.play.core.ktx.requestAppUpdateInfo
+import com.google.android.play.core.ktx.requestReview
 import com.google.android.play.core.review.ReviewManagerFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.suspendCancellableCoroutine
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.coroutines.resume
 
 enum class InAppUpdateAvailability {
     AVAILABLE,
@@ -73,51 +77,40 @@ class UpdateManager @Inject constructor(
 
     companion object {
         private const val TAG = "UpdateManager"
-        const val UPDATE_REQUEST_CODE = 1234
     }
 
     suspend fun checkForUpdate(): InAppUpdateInfo {
         if (BuildConfig.DEBUG) {
             return InAppUpdateInfo(availability = InAppUpdateAvailability.NOT_AVAILABLE)
         }
-        return suspendCancellableCoroutine { cont ->
-            appUpdateManager.appUpdateInfo
-                .addOnSuccessListener { info ->
-                    if (!cont.isActive) return@addOnSuccessListener
-                    cont.resume(
-                        InAppUpdateInfo(
-                            availability = mapAvailability(info.updateAvailability()),
-                            availableVersionCode = info.availableVersionCode(),
-                            updatePriority = info.updatePriority(),
-                            isFlexibleUpdateAllowed = info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE),
-                            isImmediateUpdateAllowed = info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE),
-                            bytesDownloaded = info.bytesDownloaded(),
-                            totalBytesToDownload = info.totalBytesToDownload(),
-                            clientVersionStalenessDays = info.clientVersionStalenessDays(),
-                            installStatus = mapInstallStatus(info.installStatus()),
-                        ),
-                    )
-                }
-                .addOnFailureListener { e ->
-                    Log.w(TAG, "[UpdateManager] WARN: Play update check failed: ${e.message}")
-                    if (cont.isActive) {
-                        cont.resume(InAppUpdateInfo(availability = InAppUpdateAvailability.UNKNOWN))
-                    }
-                }
+        return try {
+            val info = appUpdateManager.requestAppUpdateInfo()
+            InAppUpdateInfo(
+                availability = mapAvailability(info.updateAvailability()),
+                availableVersionCode = info.availableVersionCode(),
+                updatePriority = info.updatePriority(),
+                isFlexibleUpdateAllowed = info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE),
+                isImmediateUpdateAllowed = info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE),
+                bytesDownloaded = info.bytesDownloaded(),
+                totalBytesToDownload = info.totalBytesToDownload(),
+                clientVersionStalenessDays = info.clientVersionStalenessDays(),
+                installStatus = mapInstallStatus(info.installStatus()),
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "[UpdateManager] WARN: Play update check failed: ${e.message}")
+            InAppUpdateInfo(availability = InAppUpdateAvailability.UNKNOWN)
         }
     }
 
-    fun startFlexibleUpdate(activity: Activity) {
+    fun startFlexibleUpdate(launcher: ActivityResultLauncher<IntentSenderRequest>) {
         appUpdateManager.appUpdateInfo.addOnSuccessListener { info ->
             if (info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) {
                 registerInstallStateListener()
                 try {
-                    @Suppress("DEPRECATION")
                     appUpdateManager.startUpdateFlowForResult(
                         info,
-                        AppUpdateType.FLEXIBLE,
-                        activity,
-                        UPDATE_REQUEST_CODE,
+                        launcher,
+                        AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE),
                     )
                 } catch (e: Exception) {
                     Log.e(TAG, "[UpdateManager] ERROR: Failed to start flexible update: ${e.message}", e)
@@ -126,7 +119,7 @@ class UpdateManager @Inject constructor(
         }
     }
 
-    fun handleOnResume(activity: Activity) {
+    fun handleOnResume(launcher: ActivityResultLauncher<IntentSenderRequest>) {
         appUpdateManager.appUpdateInfo.addOnSuccessListener { info ->
             if (info.installStatus() == InstallStatus.DOWNLOADED) {
                 _installState.value = InAppUpdateInstallState(
@@ -137,12 +130,10 @@ class UpdateManager @Inject constructor(
             }
             if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
                 try {
-                    @Suppress("DEPRECATION")
                     appUpdateManager.startUpdateFlowForResult(
                         info,
-                        AppUpdateType.IMMEDIATE,
-                        activity,
-                        UPDATE_REQUEST_CODE,
+                        launcher,
+                        AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE),
                     )
                 } catch (e: Exception) {
                     Log.e(TAG, "[UpdateManager] ERROR: Failed to resume immediate update: ${e.message}", e)
@@ -155,13 +146,12 @@ class UpdateManager @Inject constructor(
         appUpdateManager.completeUpdate()
     }
 
-    fun launchReviewFlow(activity: Activity) {
-        reviewManager.requestReviewFlow().addOnCompleteListener { task ->
-            if (task.isSuccessful) {
-                reviewManager.launchReviewFlow(activity, task.result)
-            } else {
-                Log.w(TAG, "[UpdateManager] WARN: Review flow unavailable: ${task.exception?.message}")
-            }
+    suspend fun requestReviewFlow(activity: Activity) {
+        try {
+            val reviewInfo = reviewManager.requestReview()
+            reviewManager.launchReview(activity, reviewInfo)
+        } catch (e: Exception) {
+            Log.w(TAG, "[UpdateManager] WARN: Review flow unavailable: ${e.message}")
         }
     }
 

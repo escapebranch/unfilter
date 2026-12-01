@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.outlined.Article
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.rounded.Close
@@ -226,7 +226,7 @@ fun ReportIssueDialog(
             ModalOptionTile(
                 title = stringResource(R.string.view_logs),
                 description = stringResource(R.string.view_logs_subtitle),
-                icon = Icons.Outlined.Article,
+                icon = Icons.AutoMirrored.Outlined.Article,
                 accentColor = if (isDark) Color(0xFF81C784) else Color(0xFF388E3C),
                 onClick = onViewLogs,
             )

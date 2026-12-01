@@ -50,9 +50,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,8 +76,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.ui.BackToTopFab
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
@@ -87,8 +85,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.DateFormat
-import java.util.Date
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,7 +97,7 @@ fun AnalyticsScreen(
     onAppClick: (packageName: String, appName: String) -> Unit,
     viewModel: AnalyticsViewModel = hiltViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = context as? Activity
     val haptics = LocalHapticFeedback.current
@@ -106,15 +105,8 @@ fun AnalyticsScreen(
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.refreshPermission()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshPermission()
     }
 
     var showDatePicker by remember { mutableStateOf(false) }
@@ -195,7 +187,7 @@ fun AnalyticsScreen(
                     topApps = uiState.topApps.take(6),
                     iconLoader = viewModel.iconLoader,
                     totalUsageMillis = uiState.totalUsageMillis,
-                    dateText = DateFormat.getDateInstance(DateFormat.LONG).format(Date()),
+                    dateText = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).format(LocalDate.now()),
                     roastContent = uiState.roastMessage,
                 )
             }

@@ -35,8 +35,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -122,9 +122,9 @@ fun LanguageScreen(
     onBack: () -> Unit,
     viewModel: LanguageViewModel = hiltViewModel(),
 ) {
-    val languages by viewModel.filteredLanguages.collectAsState()
-    val query by viewModel.searchQuery.collectAsState()
-    val savedLocale by viewModel.currentLocaleCode.collectAsState()
+    val languages by viewModel.filteredLanguages.collectAsStateWithLifecycle()
+    val query by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val savedLocale by viewModel.currentLocaleCode.collectAsStateWithLifecycle()
     val systemLocale = LocalConfiguration.current.locales.get(0)?.language ?: "en"
     val currentCode = savedLocale ?: systemLocale
     val isDark = LocalIsDarkTheme.current

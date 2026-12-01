@@ -22,9 +22,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
 
@@ -131,18 +133,19 @@ class AnalyticsViewModel @Inject constructor(
     }
 
     fun setCustomDateRange(startMillis: Long, endMillis: Long) {
-        val endCalendar = Calendar.getInstance().apply {
-            timeInMillis = endMillis
-            set(Calendar.HOUR_OF_DAY, 23)
-            set(Calendar.MINUTE, 59)
-            set(Calendar.SECOND, 59)
-            set(Calendar.MILLISECOND, 999)
-        }
+        val zone = ZoneId.systemDefault()
+        val endOfDayMillis = Instant.ofEpochMilli(endMillis)
+            .atZone(zone)
+            .toLocalDate()
+            .atTime(LocalTime.MAX)
+            .atZone(zone)
+            .toInstant()
+            .toEpochMilli()
         _uiState.update {
             it.copy(
                 selectedRange = UsageTimeRange.CUSTOM,
                 customStartMillis = startMillis,
-                customEndMillis = endCalendar.timeInMillis,
+                customEndMillis = endOfDayMillis,
                 touchedIndex = -1,
                 isRangeLoading = true,
             )
@@ -295,15 +298,13 @@ class AnalyticsViewModel @Inject constructor(
             return Triple(customStart, customEnd, days)
         }
         val windowDays = range.windowDays ?: 1
-        val cal = Calendar.getInstance().apply {
-            timeInMillis = now
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            add(Calendar.DAY_OF_YEAR, -(windowDays - 1))
-        }
-        return Triple(cal.timeInMillis, now, windowDays)
+        val zone = ZoneId.systemDefault()
+        val startMillis = LocalDate.now(zone)
+            .minusDays((windowDays - 1).toLong())
+            .atStartOfDay(zone)
+            .toInstant()
+            .toEpochMilli()
+        return Triple(startMillis, now, windowDays)
     }
 
     private fun formatPeriodLabel(
@@ -313,14 +314,15 @@ class AnalyticsViewModel @Inject constructor(
         customEnd: Long?,
     ): String {
         if (range == UsageTimeRange.CUSTOM && customStart != null && customEnd != null) {
-            val startCal = Calendar.getInstance().apply { timeInMillis = customStart }
-            val endCal = Calendar.getInstance().apply { timeInMillis = customEnd }
-            val shortFmt = SimpleDateFormat("MMM d", Locale.getDefault())
-            val yearFmt = SimpleDateFormat("MMM d, yyyy", Locale.getDefault())
-            return if (startCal.get(Calendar.YEAR) == endCal.get(Calendar.YEAR)) {
-                "${shortFmt.format(Date(customStart))} – ${yearFmt.format(Date(customEnd))}"
+            val zone = ZoneId.systemDefault()
+            val startDate = Instant.ofEpochMilli(customStart).atZone(zone).toLocalDate()
+            val endDate = Instant.ofEpochMilli(customEnd).atZone(zone).toLocalDate()
+            val shortFmt = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
+            val yearFmt = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())
+            return if (startDate.year == endDate.year) {
+                "${shortFmt.format(startDate)} – ${yearFmt.format(endDate)}"
             } else {
-                "${yearFmt.format(Date(customStart))} – ${yearFmt.format(Date(customEnd))}"
+                "${yearFmt.format(startDate)} – ${yearFmt.format(endDate)}"
             }
         }
         return aggregationService.formatTrackedPeriod(trackedMillis)

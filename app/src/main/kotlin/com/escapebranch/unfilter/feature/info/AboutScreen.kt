@@ -1,6 +1,9 @@
 package com.escapebranch.unfilter.feature.info
 
-import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,8 +48,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,7 +60,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -120,9 +122,8 @@ class AboutViewModel @Inject constructor(
         }
     }
 
-    fun triggerPlayUpdate(activity: Activity?) {
-        if (activity == null) return
-        updateManager.startFlexibleUpdate(activity)
+    fun triggerPlayUpdate(launcher: ActivityResultLauncher<IntentSenderRequest>) {
+        updateManager.startFlexibleUpdate(launcher)
     }
 }
 
@@ -132,12 +133,13 @@ fun AboutScreen(
     onNavigateToHowItWorks: () -> Unit,
     viewModel: AboutViewModel = hiltViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isDark = LocalIsDarkTheme.current
     val listState = rememberLazyListState()
     val isScrolling by remember { derivedStateOf { listState.isScrollInProgress } }
-    val context = LocalContext.current
-    val activity = context as? Activity
+    val updateLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+    ) { }
 
     var showReleaseNotes by remember { mutableStateOf(false) }
 
@@ -402,7 +404,7 @@ fun AboutScreen(
             isPlayUpdateAvailable = uiState.updateInfo.availability == InAppUpdateAvailability.AVAILABLE,
             onRefresh = { viewModel.loadReleaseNotes(forceRefresh = true) },
             onDownload = { url -> viewModel.actionsManager.openUrl(url) },
-            onPlayUpdate = { viewModel.triggerPlayUpdate(activity) },
+            onPlayUpdate = { viewModel.triggerPlayUpdate(updateLauncher) },
             onDismiss = { showReleaseNotes = false },
         )
     }

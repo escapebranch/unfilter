@@ -10,9 +10,13 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,6 +29,8 @@ class UsageManager @Inject constructor(
 
     companion object {
         private const val TAG = "UsageManager"
+        private val DAY_KEY_FORMATTER: DateTimeFormatter =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.US)
     }
 
     fun hasPermission(): Boolean {
@@ -59,10 +65,9 @@ class UsageManager @Inject constructor(
                 context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
                     ?: return emptyMap()
 
-            val calendar = Calendar.getInstance()
-            val endTime = calendar.timeInMillis
-            calendar.add(Calendar.YEAR, -2)
-            val startTime = calendar.timeInMillis
+            val now = ZonedDateTime.now()
+            val endTime = now.toInstant().toEpochMilli()
+            val startTime = now.minusYears(2).toInstant().toEpochMilli()
 
             var usageMap = usageStatsManager.queryAndAggregateUsageStats(startTime, endTime)
             if (usageMap == null || usageMap.isEmpty()) {
@@ -161,25 +166,16 @@ class UsageManager @Inject constructor(
                     ?: return emptyList()
 
             val snapshots = mutableListOf<DailyUsageSnapshot>()
-            val calendar = Calendar.getInstance()
-            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val zone = ZoneId.systemDefault()
+            val startLocal = Instant.ofEpochMilli(startDate).atZone(zone).toLocalDate()
+            val maxInstant = minOf(endDate, System.currentTimeMillis())
+            val maxLocal = Instant.ofEpochMilli(maxInstant).atZone(zone).toLocalDate()
 
-            var currentDate = startDate
-            val maxDate = minOf(endDate, System.currentTimeMillis())
-
-            while (currentDate < maxDate) {
-                calendar.timeInMillis = currentDate
-                calendar.set(Calendar.HOUR_OF_DAY, 0)
-                calendar.set(Calendar.MINUTE, 0)
-                calendar.set(Calendar.SECOND, 0)
-                calendar.set(Calendar.MILLISECOND, 0)
-                val dayStart = calendar.timeInMillis
-
-                calendar.set(Calendar.HOUR_OF_DAY, 23)
-                calendar.set(Calendar.MINUTE, 59)
-                calendar.set(Calendar.SECOND, 59)
-                calendar.set(Calendar.MILLISECOND, 999)
-                val dayEnd = calendar.timeInMillis
+            var currentDay = startLocal
+            while (!currentDay.isAfter(maxLocal)) {
+                val dayStart = currentDay.atStartOfDay(zone).toInstant().toEpochMilli()
+                val dayEnd = currentDay.atTime(LocalTime.MAX).atZone(zone).toInstant().toEpochMilli()
+                if (dayStart >= maxInstant) break
 
                 val usageStats = usageStatsManager.queryUsageStats(
                     UsageStatsManager.INTERVAL_DAILY,
@@ -199,7 +195,7 @@ class UsageManager @Inject constructor(
                     if (appUsages.isNotEmpty()) {
                         snapshots.add(
                             DailyUsageSnapshot(
-                                date = dateFormat.format(Date(dayStart)),
+                                date = currentDay.format(DAY_KEY_FORMATTER),
                                 timestamp = dayStart,
                                 appUsages = appUsages,
                             ),
@@ -207,7 +203,7 @@ class UsageManager @Inject constructor(
                     }
                 }
 
-                currentDate += 24L * 60 * 60 * 1000
+                currentDay = currentDay.plusDays(1)
             }
 
             snapshots
@@ -225,10 +221,9 @@ class UsageManager @Inject constructor(
                 context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
                     ?: return emptyList()
 
-            val calendar = Calendar.getInstance()
-            val endTime = calendar.timeInMillis
-            calendar.add(Calendar.HOUR_OF_DAY, -hoursAgo)
-            val startTime = calendar.timeInMillis
+            val endInstant = Instant.now()
+            val endTime = endInstant.toEpochMilli()
+            val startTime = endInstant.minus(hoursAgo.toLong(), ChronoUnit.HOURS).toEpochMilli()
 
             val usageStats = usageStatsManager.queryUsageStats(
                 UsageStatsManager.INTERVAL_DAILY,
@@ -250,7 +245,7 @@ class UsageManager @Inject constructor(
                 .take(50)
                 .mapNotNull { stats ->
                     try {
-                        val appInfo = packageManager.getApplicationInfo(stats.packageName, 0)
+                        val appInfo = packageManager.getApplicationInfoCompat(stats.packageName, 0)
                         val launchIntent = packageManager.getLaunchIntentForPackage(stats.packageName)
                         if (launchIntent == null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0) {
                             return@mapNotNull null
@@ -280,13 +275,13 @@ class UsageManager @Inject constructor(
                 context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
                     ?: return emptyList()
 
-            val calendar = Calendar.getInstance()
-            val endTime = calendar.timeInMillis
+            val zone = ZoneId.systemDefault()
+            val nowZoned = ZonedDateTime.now(zone)
+            val endTime = nowZoned.toInstant().toEpochMilli()
             val startTime = if (installTime != null && installTime > 0) {
                 installTime
             } else {
-                calendar.add(Calendar.YEAR, -2)
-                calendar.timeInMillis
+                nowZoned.minusYears(2).toInstant().toEpochMilli()
             }
 
             val usageStatsList = usageStatsManager.queryUsageStats(
@@ -298,30 +293,25 @@ class UsageManager @Inject constructor(
             val dailyUsage = mutableMapOf<Long, Long>()
             for (stats in usageStatsList) {
                 if (stats.packageName == packageName) {
-                    val cal = Calendar.getInstance()
-                    cal.timeInMillis = stats.firstTimeStamp
-                    cal.set(Calendar.HOUR_OF_DAY, 0)
-                    cal.set(Calendar.MINUTE, 0)
-                    cal.set(Calendar.SECOND, 0)
-                    cal.set(Calendar.MILLISECOND, 0)
-                    val dayStart = cal.timeInMillis
+                    val dayStart = Instant.ofEpochMilli(stats.firstTimeStamp)
+                        .atZone(zone)
+                        .toLocalDate()
+                        .atStartOfDay(zone)
+                        .toInstant()
+                        .toEpochMilli()
                     dailyUsage[dayStart] = (dailyUsage[dayStart] ?: 0L) + stats.totalTimeInForeground
                 }
             }
 
             val result = mutableListOf<AppUsagePoint>()
-            val todayCal = Calendar.getInstance()
+            val today = nowZoned.toLocalDate()
             val daysSinceStart = ((endTime - startTime) / (24L * 60 * 60 * 1000)).toInt().coerceIn(1, 730)
 
             for (i in 0 until daysSinceStart) {
-                val dateCal = Calendar.getInstance()
-                dateCal.timeInMillis = todayCal.timeInMillis
-                dateCal.add(Calendar.DAY_OF_YEAR, -i)
-                dateCal.set(Calendar.HOUR_OF_DAY, 0)
-                dateCal.set(Calendar.MINUTE, 0)
-                dateCal.set(Calendar.SECOND, 0)
-                dateCal.set(Calendar.MILLISECOND, 0)
-                val dayStart = dateCal.timeInMillis
+                val dayStart = today.minusDays(i.toLong())
+                    .atStartOfDay(zone)
+                    .toInstant()
+                    .toEpochMilli()
 
                 result.add(
                     AppUsagePoint(

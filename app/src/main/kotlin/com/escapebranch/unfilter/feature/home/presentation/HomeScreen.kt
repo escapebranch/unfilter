@@ -1,6 +1,9 @@
 package com.escapebranch.unfilter.feature.home.presentation
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -47,9 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -83,8 +84,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.logging.LoggingService
@@ -130,25 +131,27 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val activity = context as? Activity
-    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val appsState by viewModel.appsState.collectAsState()
-    val filteredApps by viewModel.filteredApps.collectAsState()
-    val selectedCategory by viewModel.selectedCategory.collectAsState()
-    val selectedTechStack by viewModel.selectedTechStack.collectAsState()
-    val showSmartScanHint by viewModel.showSmartScanHint.collectAsState()
-    val showPermissionDialog by viewModel.showPermissionDialog.collectAsState()
-    val isRevalidating by viewModel.isRevalidatingDialogVisible.collectAsState()
-    val themeMode by viewModel.themeMode.collectAsState()
-    val githubStars by viewModel.githubStars.collectAsState()
-    val contributors by viewModel.contributors.collectAsState()
-    val contributorsLoading by viewModel.contributorsLoading.collectAsState()
-    val updateInfo by viewModel.inAppUpdateInfo.collectAsState()
-    val installState by viewModel.updateInstallState.collectAsState()
-    val updateBannerDismissed by viewModel.updateBannerDismissed.collectAsState()
+    val updateLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult(),
+    ) { }
+
+    val appsState by viewModel.appsState.collectAsStateWithLifecycle()
+    val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
+    val selectedCategory by viewModel.selectedCategory.collectAsStateWithLifecycle()
+    val selectedTechStack by viewModel.selectedTechStack.collectAsStateWithLifecycle()
+    val showSmartScanHint by viewModel.showSmartScanHint.collectAsStateWithLifecycle()
+    val showPermissionDialog by viewModel.showPermissionDialog.collectAsStateWithLifecycle()
+    val isRevalidating by viewModel.isRevalidatingDialogVisible.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val githubStars by viewModel.githubStars.collectAsStateWithLifecycle()
+    val contributors by viewModel.contributors.collectAsStateWithLifecycle()
+    val contributorsLoading by viewModel.contributorsLoading.collectAsStateWithLifecycle()
+    val updateInfo by viewModel.inAppUpdateInfo.collectAsStateWithLifecycle()
+    val installState by viewModel.updateInstallState.collectAsStateWithLifecycle()
+    val updateBannerDismissed by viewModel.updateBannerDismissed.collectAsStateWithLifecycle()
 
     var showScanOptions by remember { mutableStateOf(false) }
     var showReportIssue by remember { mutableStateOf(false) }
@@ -180,14 +183,12 @@ fun HomeScreen(
         )
     }
 
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.onAppResumed(onNavigateToScan = onNavigateToScan)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onAppResumed(onNavigateToScan = onNavigateToScan)
+    }
+
+    BackHandler(enabled = drawerState.isOpen) {
+        scope.launch { drawerState.close() }
     }
 
     // Right-side drawer via RTL layout direction wrapper (resetting to LTR inside children)
@@ -251,9 +252,7 @@ fun HomeScreen(
                             installState = installState,
                             dismissed = updateBannerDismissed,
                             onStartUpdate = {
-                                if (activity != null) {
-                                    viewModel.updateManager.startFlexibleUpdate(activity)
-                                }
+                                viewModel.updateManager.startFlexibleUpdate(updateLauncher)
                             },
                             onCompleteUpdate = { viewModel.updateManager.completeUpdate() },
                             onDismiss = viewModel::dismissUpdateBanner,

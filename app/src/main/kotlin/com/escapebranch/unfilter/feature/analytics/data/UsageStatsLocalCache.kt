@@ -5,9 +5,12 @@ import com.escapebranch.unfilter.core.preferences.UserPreferencesRepository
 import com.escapebranch.unfilter.engine.DailyUsageSnapshot
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.text.SimpleDateFormat
-import java.util.Locale
-import java.util.TimeZone
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -137,24 +140,13 @@ class UsageStatsLocalCache @Inject constructor(
     private fun parseTimestampFlexible(raw: String?): Long? {
         if (raw.isNullOrBlank()) return null
         raw.toLongOrNull()?.let { return it }
-        val patterns = listOf(
-            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-            "yyyy-MM-dd'T'HH:mm:ss'Z'",
-            "yyyy-MM-dd'T'HH:mm:ss.SSS",
-            "yyyy-MM-dd'T'HH:mm:ss",
-            "yyyy-MM-dd",
-        )
-        for (pattern in patterns) {
-            try {
-                val fmt = SimpleDateFormat(pattern, Locale.US)
-                if (pattern.endsWith("'Z'")) {
-                    fmt.timeZone = TimeZone.getTimeZone("UTC")
-                }
-                val parsed = fmt.parse(raw)
-                if (parsed != null) return parsed.time
-            } catch (_: Exception) {
-            }
-        }
-        return null
+        return runCatching { Instant.parse(raw).toEpochMilli() }.getOrNull()
+            ?: runCatching { OffsetDateTime.parse(raw).toInstant().toEpochMilli() }.getOrNull()
+            ?: runCatching {
+                LocalDateTime.parse(raw).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            }.getOrNull()
+            ?: runCatching {
+                LocalDate.parse(raw).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            }.getOrNull()
     }
 }

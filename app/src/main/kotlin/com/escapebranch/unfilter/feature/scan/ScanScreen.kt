@@ -43,10 +43,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,8 +66,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.PremiumSnackbar
@@ -82,10 +80,9 @@ fun ScanScreen(
     onBack: () -> Unit,
     viewModel: ScanViewModel = hiltViewModel(),
 ) {
-    val progress by viewModel.scanProgress.collectAsState()
-    val showPermDialog by viewModel.showPermissionDialog.collectAsState()
-    val uiEvent by viewModel.uiEvent.collectAsState()
-    val lifecycleOwner = LocalLifecycleOwner.current
+    val progress by viewModel.scanProgress.collectAsStateWithLifecycle()
+    val showPermDialog by viewModel.showPermissionDialog.collectAsStateWithLifecycle()
+    val uiEvent by viewModel.uiEvent.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var errorDialogReport by remember { mutableStateOf<String?>(null) }
@@ -97,14 +94,8 @@ fun ScanScreen(
         viewModel.initScanIfNeeded()
     }
 
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.onPermissionResumed()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onPermissionResumed()
     }
 
     LaunchedEffect(uiEvent) {

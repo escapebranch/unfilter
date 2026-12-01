@@ -129,7 +129,7 @@ class StorageAnalyzer @Inject constructor(
 
         if (apkSize == 0L) {
             try {
-                val appInfo = packageManager.getApplicationInfo(packageName, 0)
+                val appInfo = packageManager.getApplicationInfoCompat(packageName, 0)
                 if (appInfo.sourceDir != null) {
                     apkSize = File(appInfo.sourceDir).length()
                 }
@@ -255,7 +255,7 @@ class StorageAnalyzer @Inject constructor(
     private fun getFallbackBreakdown(packageName: String, limitations: List<String>): StorageBreakdown {
         var apkSize = 0L
         try {
-            val appInfo = packageManager.getApplicationInfo(packageName, 0)
+            val appInfo = packageManager.getApplicationInfoCompat(packageName, 0)
             if (appInfo.sourceDir != null) apkSize = File(appInfo.sourceDir).length()
         } catch (_: Exception) {
         }

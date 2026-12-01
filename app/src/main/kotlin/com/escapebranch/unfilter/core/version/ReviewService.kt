@@ -48,7 +48,7 @@ class ReviewService @Inject constructor(
         if (shouldTrigger) {
             LoggingService.info("Triggering automated review for: ${scenario.name}", tag = "ReviewService")
             prefs.set(UserPreferencesRepository.Keys.AUTOMATED_REVIEW_PROMPT_COUNT, promptCount + 1)
-            updateManager.launchReviewFlow(activity)
+            updateManager.requestReviewFlow(activity)
         }
     }
 }

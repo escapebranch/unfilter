@@ -124,19 +124,14 @@ class AppRepository @Inject constructor(
                 PackageManager.GET_SERVICES or
                 PackageManager.GET_RECEIVERS or
                 PackageManager.GET_PROVIDERS or
-                (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    PackageManager.GET_SIGNING_CERTIFICATES
-                } else {
-                    @Suppress("DEPRECATION")
-                    PackageManager.GET_SIGNATURES
-                })
+                packageManager.signingFlagsCompat()
         }
 
-        val packages = packageManager.getInstalledPackages(0)
+        val packages = packageManager.getInstalledPackagesCompat(0)
         val launchIntent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
         }
-        val launchablePackages = packageManager.queryIntentActivities(launchIntent, 0)
+        val launchablePackages = packageManager.queryIntentActivitiesCompat(launchIntent, 0)
             .map { it.activityInfo.packageName }
             .toSet()
 
@@ -231,7 +226,7 @@ class AppRepository @Inject constructor(
                 val future = scanExecutor.submit(Callable {
                     if (checkScanCancelled() || Thread.currentThread().isInterrupted) return@Callable null
                     try {
-                        val detailedPkg = packageManager.getPackageInfo(packageName, detailsFlags)
+                        val detailedPkg = packageManager.getPackageInfoCompat(packageName, detailsFlags)
                         convertPackageToDeviceApp(detailedPkg, includeDetails = true, usageMap = usageMap)
                     } catch (_: OutOfMemoryError) {
                         System.gc()
@@ -291,17 +286,12 @@ class AppRepository @Inject constructor(
             PackageManager.GET_SERVICES or
             PackageManager.GET_RECEIVERS or
             PackageManager.GET_PROVIDERS or
-            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                PackageManager.GET_SIGNING_CERTIFICATES
-            } else {
-                @Suppress("DEPRECATION")
-                PackageManager.GET_SIGNATURES
-            })
+            packageManager.signingFlagsCompat()
 
         val futures = packageNames.map { name ->
             name to scanExecutor.submit(Callable {
                 try {
-                    val pkg = packageManager.getPackageInfo(name, flags)
+                    val pkg = packageManager.getPackageInfoCompat(name, flags)
                     if (pkg.applicationInfo != null) {
                         convertPackageToDeviceApp(pkg, includeDetails = true, usageMap = usageMap)
                     } else {
@@ -451,12 +441,7 @@ class AppRepository @Inject constructor(
             AppCategory.UNKNOWN
         }
 
-        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            pkg.longVersionCode
-        } else {
-            @Suppress("DEPRECATION")
-            pkg.versionCode.toLong()
-        }
+        val versionCode = pkg.longVersionCodeCompat
 
         return DeviceApp(
             appName = appName,
@@ -510,12 +495,7 @@ class AppRepository @Inject constructor(
             0L
         }
 
-        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            pkg.longVersionCode
-        } else {
-            @Suppress("DEPRECATION")
-            pkg.versionCode.toLong()
-        }
+        val versionCode = pkg.longVersionCodeCompat
 
         return DeviceApp(
             appName = appName,

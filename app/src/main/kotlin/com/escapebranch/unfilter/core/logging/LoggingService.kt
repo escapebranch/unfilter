@@ -11,11 +11,18 @@ import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+
+private val LOG_TIME_FORMATTER: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("HH:mm:ss.SSS", Locale.US)
+private val EXPORT_TIME_FORMATTER: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss", Locale.US)
 
 enum class LogLevel {
     INFO,
@@ -32,7 +39,9 @@ data class LogEntry(
     val tag: String? = null,
 ) {
     val formattedTimestamp: String
-        get() = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date(timestampMillis))
+        get() = LOG_TIME_FORMATTER.format(
+            Instant.ofEpochMilli(timestampMillis).atZone(ZoneId.systemDefault()),
+        )
 
     override fun toString(): String {
         val tagStr = tag?.let { "[$it] " } ?: ""
@@ -107,12 +116,13 @@ object LoggingService {
 
     suspend fun exportLogsZip(context: Context): File = withContext(Dispatchers.IO) {
         val logsDir = File(context.cacheDir, "logs").apply { mkdirs() }
-        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val now = ZonedDateTime.now()
+        val timestamp = EXPORT_TIME_FORMATTER.format(now)
         val txtName = "unfilter-log-$timestamp.txt"
         val zipFile = File(logsDir, "unfilter-log-$timestamp.zip")
 
         val content = buildString {
-            appendLine("Unfilter App Logs - Exported at ${Date()}")
+            appendLine("Unfilter App Logs - Exported at ${DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(now)}")
             appendLine("--------------------------------------------------")
             val currentLogs = logs
             if (currentLogs.isNotEmpty()) {
@@ -140,7 +150,7 @@ object LoggingService {
             val logsDir = File(context.cacheDir, "logs").apply { mkdirs() }
             val crashFile = File(logsDir, "last_crash.log")
             val content = buildString {
-                appendLine("Unfilter Crash Snapshot - ${Date()}")
+                appendLine("Unfilter Crash Snapshot - ${DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(ZonedDateTime.now())}")
                 appendLine("--------------------------------------------------")
                 for (entry in logs) {
                     appendLine(entry.toString())
