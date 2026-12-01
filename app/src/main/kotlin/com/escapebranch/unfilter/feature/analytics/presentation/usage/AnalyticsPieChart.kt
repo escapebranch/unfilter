@@ -1,15 +1,18 @@
 package com.escapebranch.unfilter.feature.analytics.presentation.usage
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,8 +49,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.escapebranch.unfilter.core.theme.AnalyticsTokens
+import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.ui.AppIconImage
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.engine.AppIconLoader
 import com.escapebranch.unfilter.engine.DeviceApp
 import java.util.Locale
@@ -88,10 +97,10 @@ fun AnalyticsPieChart(
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
 
-    val chartSize = 300.dp
-    val centerSpaceRadius = 70.dp
-    val defaultSectionWidth = 55.dp
-    val touchedSectionWidth = 65.dp
+    val chartSize = AnalyticsTokens.chartHeight
+    val centerSpaceRadius = AnalyticsTokens.centerSpaceRadius
+    val defaultSectionWidth = AnalyticsTokens.sectionRadius
+    val touchedSectionWidth = AnalyticsTokens.sectionRadiusTouched
     val otherSectionWidth = 50.dp
     val otherTouchedWidth = 60.dp
 
@@ -139,6 +148,17 @@ fun AnalyticsPieChart(
         list
     }
 
+    val animatedRadii = slices.map { slice ->
+        key(slice.index) {
+            val anim by animateDpAsState(
+                targetValue = slice.radiusDp,
+                animationSpec = tween(durationMillis = 400, easing = AppMotion.EaseOutCubic),
+                label = "pie_radius_${slice.index}",
+            )
+            anim
+        }
+    }
+
     val (topText, bottomText) = remember(touchedIndex, apps, otherValue, total, centerLabel) {
         when {
             touchedIndex in apps.indices -> {
@@ -169,25 +189,50 @@ fun AnalyticsPieChart(
         Box(
             modifier = Modifier
                 .size(chartSize)
-                .pointerInput(slices) {
-                    detectTapGestures { tapOffset ->
+                .pointerInput(slices, touchedIndex) {
+                    fun hitTest(pos: Offset): Int? {
                         val cx = size.width / 2f
                         val cy = size.height / 2f
-                        val dx = tapOffset.x - cx
-                        val dy = tapOffset.y - cy
+                        val dx = pos.x - cx
+                        val dy = pos.y - cy
                         val dist = hypot(dx, dy)
-                        if (dist < innerRadiusPx || dist > outerHitRadiusPx) {
-                            if (touchedIndex != -1) onSectionTouched(-1)
-                            return@detectTapGestures
-                        }
-                        val deg = ((atan2(dy, dx) * 180f / PI.toFloat()) + 90f + 360f) % 360f
-                        val hit = slices.firstOrNull { slice ->
+                        if (dist < innerRadiusPx || dist > outerHitRadiusPx) return null
+                        val deg = ((atan2(dy, dx) * 180f / PI.toFloat()) + 360f) % 360f
+                        return slices.firstOrNull { slice ->
                             deg >= slice.startAngleDeg && deg <= slice.startAngleDeg + slice.sweepAngleDeg
-                        }
-                        if (hit != null) {
-                            onSectionTouched(if (touchedIndex == hit.index) -1 else hit.index)
-                        } else if (touchedIndex != -1) {
+                        }?.index
+                    }
+
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var didMove = false
+                        val startHit = hitTest(down.position)
+                        if (startHit != null && startHit != touchedIndex) {
+                            onSectionTouched(startHit)
+                        } else if (startHit == null && touchedIndex != -1) {
                             onSectionTouched(-1)
+                        }
+
+                        var currentIdx = startHit ?: -1
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull() ?: break
+                            if (!change.pressed) {
+                                if (!didMove && startHit != null && startHit == touchedIndex) {
+                                    onSectionTouched(-1)
+                                }
+                                break
+                            }
+                            if ((change.position - down.position).getDistance() > 8f) {
+                                didMove = true
+                            }
+                            if (didMove) {
+                                val movedHit = hitTest(change.position)
+                                if (movedHit != null && movedHit != currentIdx) {
+                                    currentIdx = movedHit
+                                    onSectionTouched(movedHit)
+                                }
+                            }
                         }
                     }
                 },
@@ -195,15 +240,20 @@ fun AnalyticsPieChart(
         ) {
             Canvas(modifier = Modifier.size(chartSize)) {
                 val center = Offset(size.width / 2f, size.height / 2f)
-                val gapDegrees = 1.2f
+                val gapLinearPx = if (slices.size > 1) AnalyticsTokens.sectionsSpace.toPx() else 0f
 
-                slices.forEach { slice ->
-                    val strokePx = slice.radiusDp.toPx()
+                slices.forEachIndexed { i, slice ->
+                    val strokePx = animatedRadii[i].toPx()
                     val midRadius = innerRadiusPx + strokePx / 2f
                     val arcDiameter = midRadius * 2f
                     val topLeft = Offset(center.x - midRadius, center.y - midRadius)
+                    val gapDegrees = if (midRadius > 0f && gapLinearPx > 0f) {
+                        ((gapLinearPx / midRadius) * 180f / PI.toFloat())
+                    } else {
+                        0f
+                    }
                     val sweep = (slice.sweepAngleDeg - gapDegrees).coerceAtLeast(0.5f)
-                    val start = slice.startAngleDeg - 90f + gapDegrees / 2f
+                    val start = slice.startAngleDeg + gapDegrees / 2f
 
                     drawArc(
                         color = slice.color,
@@ -216,32 +266,69 @@ fun AnalyticsPieChart(
                     )
 
                     if (slice.isTouched) {
-                        val borderRadius = innerRadiusPx + strokePx
+                        val borderWidth = 2.dp.toPx()
+                        val outerR = innerRadiusPx + strokePx
+                        val innerR = innerRadiusPx
+                        val startRad = start * PI.toFloat() / 180f
+                        val endRad = (start + sweep) * PI.toFloat() / 180f
+
+                        // Outer & inner arcs
                         drawArc(
                             color = surfaceColor,
                             startAngle = start,
                             sweepAngle = sweep,
                             useCenter = false,
-                            topLeft = Offset(center.x - borderRadius, center.y - borderRadius),
-                            size = Size(borderRadius * 2f, borderRadius * 2f),
-                            style = Stroke(width = 2.dp.toPx()),
+                            topLeft = Offset(center.x - outerR, center.y - outerR),
+                            size = Size(outerR * 2f, outerR * 2f),
+                            style = Stroke(width = borderWidth),
                         )
+                        drawArc(
+                            color = surfaceColor,
+                            startAngle = start,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            topLeft = Offset(center.x - innerR, center.y - innerR),
+                            size = Size(innerR * 2f, innerR * 2f),
+                            style = Stroke(width = borderWidth),
+                        )
+                        // Radial start & end edges (when full circle isn't 360°)
+                        if (slices.size > 1) {
+                            drawLine(
+                                color = surfaceColor,
+                                start = Offset(center.x + innerR * cos(startRad), center.y + innerR * sin(startRad)),
+                                end = Offset(center.x + outerR * cos(startRad), center.y + outerR * sin(startRad)),
+                                strokeWidth = borderWidth,
+                            )
+                            drawLine(
+                                color = surfaceColor,
+                                start = Offset(center.x + innerR * cos(endRad), center.y + innerR * sin(endRad)),
+                                end = Offset(center.x + outerR * cos(endRad), center.y + outerR * sin(endRad)),
+                                strokeWidth = borderWidth,
+                            )
+                        }
                     }
                 }
             }
 
             if (showBadges) {
-                slices.forEach { slice ->
-                    val badgeSize = when {
+                slices.forEachIndexed { i, slice ->
+                    val targetBadgeSize = when {
                         slice.isOthers -> 24.dp
-                        slice.isTouched -> 36.dp
-                        apps.size > 10 -> 20.dp
-                        else -> 28.dp
+                        slice.isTouched -> AnalyticsTokens.badgeLg
+                        apps.size > 10 -> AnalyticsTokens.badgeSm
+                        else -> AnalyticsTokens.badgeMd
+                    }
+                    val badgeSize by key("badge_${slice.index}") {
+                        animateDpAsState(
+                            targetValue = targetBadgeSize,
+                            animationSpec = tween(durationMillis = 400, easing = AppMotion.EaseOutCubic),
+                            label = "badge_size_${slice.index}",
+                        )
                     }
                     val badgeSizePx = with(density) { badgeSize.toPx() }
-                    val strokePx = with(density) { slice.radiusDp.toPx() }
-                    val badgeRadiusPx = innerRadiusPx + strokePx * 0.98f
-                    val midRad = ((slice.startAngleDeg - 90f + slice.sweepAngleDeg / 2f) * PI / 180.0)
+                    val strokePx = with(density) { animatedRadii[i].toPx() }
+                    val badgeRadiusPx = innerRadiusPx + strokePx * AnalyticsTokens.BADGE_POSITION_OFFSET
+                    val midRad = ((slice.startAngleDeg + slice.sweepAngleDeg / 2f) * PI / 180.0)
                     val bx = (chartSizePx / 2f + badgeRadiusPx * cos(midRad).toFloat() - badgeSizePx / 2f).roundToInt()
                     val by = (chartSizePx / 2f + badgeRadiusPx * sin(midRad).toFloat() - badgeSizePx / 2f).roundToInt()
 
@@ -249,29 +336,30 @@ fun AnalyticsPieChart(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .offset { IntOffset(bx, by) }
-                            .size(badgeSize),
+                            .size(badgeSize)
+                            .softShadow(
+                                color = Color.Black.copy(alpha = 0.10f),
+                                blurRadius = 4.dp,
+                                offsetY = 2.dp,
+                                isCircle = true,
+                            )
+                            .clip(CircleShape)
+                            .background(Color.White, CircleShape)
+                            .border(
+                                width = 1.5.dp,
+                                color = Color.White,
+                                shape = CircleShape,
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (slice.app != null) {
-                            Box(
-                                modifier = Modifier
-                                    .size(badgeSize)
-                                    .clip(CircleShape)
-                                    .background(surfaceColor, CircleShape)
-                                    .border(
-                                        width = 1.5.dp,
-                                        color = surfaceColor,
-                                        shape = CircleShape,
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                AppIconImage(
-                                    packageName = slice.app.packageName,
-                                    iconLoader = iconLoader,
-                                    size = badgeSize - 2.dp,
-                                    cornerRadius = badgeSize / 2,
-                                )
-                            }
+                            AppIconImage(
+                                packageName = slice.app.packageName,
+                                iconLoader = iconLoader,
+                                size = badgeSize - 3.dp,
+                                isCircular = true,
+                                whiteBackdrop = true,
+                            )
                         } else if (slice.isOthers) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreHoriz,
@@ -287,8 +375,9 @@ fun AnalyticsPieChart(
             AnimatedContent(
                 targetState = touchedIndex to (topText to bottomText),
                 transitionSpec = {
-                    (fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.9f)) togetherWith
-                        fadeOut(tween(140))
+                    (fadeIn(tween(200, easing = AppMotion.EaseOut)) +
+                        scaleIn(tween(200, easing = AppMotion.EaseOut), initialScale = 0.9f)) togetherWith
+                        (fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.9f))
                 },
                 label = "PieChartCenter",
             ) { (_, info) ->
@@ -300,15 +389,16 @@ fun AnalyticsPieChart(
                 ) {
                     Text(
                         text = info.first,
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontSize = 26.sp,
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontSize = 36.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.8).sp,
+                            lineHeight = 1.em,
+                            letterSpacing = (-1).sp,
                             color = onSurface,
                         ),
                         maxLines = 1,
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = info.second,
                         style = MaterialTheme.typography.labelLarge.copy(

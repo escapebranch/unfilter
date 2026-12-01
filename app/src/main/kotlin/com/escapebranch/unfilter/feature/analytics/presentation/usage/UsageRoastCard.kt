@@ -19,7 +19,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.escapebranch.unfilter.core.ui.softShadow
 
 @Composable
 fun UsageRoastCard(
@@ -34,6 +36,20 @@ fun UsageRoastCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .softShadow(
+                color = primary.copy(alpha = 0.05f),
+                blurRadius = 20.dp,
+                offsetY = 8.dp,
+                cornerRadius = 32.dp,
+            )
+            .softShadow(
+                color = surface.copy(alpha = 0.50f),
+                blurRadius = 20.dp,
+                offsetX = (-5).dp,
+                offsetY = (-5).dp,
+                spread = (-5).dp,
+                cornerRadius = 32.dp,
+            )
             .clip(shape)
             .background(
                 Brush.linearGradient(
@@ -56,6 +72,7 @@ fun UsageRoastCard(
             text = formatHoursMinutes(totalUsageMillis),
             style = MaterialTheme.typography.displayMedium.copy(
                 fontWeight = FontWeight.Black,
+                lineHeight = 1.em,
                 letterSpacing = (-2).sp,
                 color = MaterialTheme.colorScheme.onSurface,
             ),
@@ -80,7 +97,7 @@ fun UsageRoastCard(
             style = MaterialTheme.typography.bodyMedium.copy(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 fontStyle = FontStyle.Italic,
-                lineHeight = 20.sp,
+                lineHeight = 1.4.em,
             ),
         )
     }

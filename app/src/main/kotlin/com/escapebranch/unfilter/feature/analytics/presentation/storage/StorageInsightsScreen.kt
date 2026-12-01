@@ -22,10 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -35,8 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.escapebranch.unfilter.R
-import com.escapebranch.unfilter.core.ui.BackToTopFab
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
 import com.escapebranch.unfilter.feature.analytics.presentation.usage.AnalyticsEmptyState
@@ -44,7 +42,6 @@ import com.escapebranch.unfilter.feature.analytics.presentation.usage.AnalyticsP
 import com.escapebranch.unfilter.feature.analytics.presentation.usage.AnalyticsSearchBar
 import com.escapebranch.unfilter.feature.analytics.presentation.usage.TopCountFilterButton
 import com.escapebranch.unfilter.feature.analytics.presentation.usage.formatStorageSize
-import kotlinx.coroutines.launch
 
 @Composable
 fun StorageInsightsScreen(
@@ -54,15 +51,13 @@ fun StorageInsightsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
 
     val isScrolling by remember { derivedStateOf { listState.isScrollInProgress } }
-    val showBackToTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 2 } }
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val topBarClearance = statusTop + 66.dp
+    val topBarClearance = statusTop + 62.dp
 
     Box(
         modifier = Modifier
@@ -107,7 +102,8 @@ fun StorageInsightsScreen(
                         onQueryChange = viewModel::onSearchQueryChanged,
                         hintText = stringResource(R.string.search_storage_hint),
                     )
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         AnalyticsEmptyState(message = emptyMsg)
                     }
                 }
@@ -118,7 +114,7 @@ fun StorageInsightsScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         top = topBarClearance + 10.dp,
-                        bottom = navBottom + 88.dp,
+                        bottom = navBottom,
                     ),
                 ) {
                     item(key = "search_bar") {
@@ -181,7 +177,12 @@ fun StorageInsightsScreen(
                                 letterSpacing = 2.sp,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
                             ),
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(
+                                start = 20.dp,
+                                end = 20.dp,
+                                top = 24.dp,
+                                bottom = 16.dp,
+                            ),
                         )
                     }
 
@@ -221,17 +222,6 @@ fun StorageInsightsScreen(
             onBack = onBack,
             isScrolling = isScrolling,
         )
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = navBottom + 24.dp),
-        ) {
-            BackToTopFab(
-                isVisible = showBackToTop,
-                onClick = { scope.launch { listState.animateScrollToItem(0) } },
-            )
-        }
     }
 
     uiState.selectedAppForSheet?.let { app ->

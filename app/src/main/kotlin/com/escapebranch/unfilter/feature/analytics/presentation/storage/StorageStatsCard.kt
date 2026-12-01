@@ -23,8 +23,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.escapebranch.unfilter.R
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.feature.analytics.presentation.usage.formatStorageSize
 
 private object StoragePalette {
@@ -48,6 +50,12 @@ fun StorageStatsCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .softShadow(
+                color = primary.copy(alpha = 0.05f),
+                blurRadius = 20.dp,
+                offsetY = 8.dp,
+                cornerRadius = 32.dp,
+            )
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .border(1.5.dp, primary.copy(alpha = 0.08f), shape)
@@ -58,6 +66,7 @@ fun StorageStatsCard(
             text = formatStorageSize(totalSize),
             style = MaterialTheme.typography.displayMedium.copy(
                 fontWeight = FontWeight.Black,
+                lineHeight = 1.em,
                 letterSpacing = (-2).sp,
             ),
         )
@@ -107,7 +116,7 @@ private fun StorageStatPill(
             modifier = Modifier
                 .size(24.dp)
                 .clip(CircleShape)
-                .background(dotColor.copy(alpha = 0.12f)),
+                .background(dotColor.copy(alpha = 0.10f)),
             contentAlignment = Alignment.Center,
         ) {
             Box(

@@ -28,11 +28,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material.icons.rounded.EventBusy
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.Today
@@ -77,7 +77,6 @@ import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import com.escapebranch.unfilter.R
-import com.escapebranch.unfilter.core.ui.BackToTopFab
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.PremiumAppBarMenuAction
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
@@ -117,13 +116,10 @@ fun AnalyticsScreen(
     val posterGraphicsLayer = rememberGraphicsLayer()
 
     val isScrolling by remember { derivedStateOf { listState.isScrollInProgress } }
-    val showBackToTop by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 2 }
-    }
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val topBarClearance = statusTop + 66.dp
+    val topBarClearance = statusTop + 62.dp
 
     val menuActions = UsageTimeRange.entries.map { range ->
         PremiumAppBarMenuAction(
@@ -275,7 +271,8 @@ fun AnalyticsScreen(
                             onQueryChange = viewModel::onSearchQueryChanged,
                             hintText = stringResource(R.string.search_usage_stats_hint),
                         )
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                             AnalyticsEmptyState(message = stringResource(R.string.search_empty_state))
                         }
                     }
@@ -286,7 +283,7 @@ fun AnalyticsScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             top = topBarClearance + 10.dp,
-                            bottom = navBottom + 88.dp,
+                            bottom = navBottom + 20.dp,
                         ),
                     ) {
                         uiState.persistentStats?.let { stats ->
@@ -371,7 +368,12 @@ fun AnalyticsScreen(
                                     letterSpacing = 2.sp,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
                                 ),
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                                modifier = Modifier.padding(
+                                    start = 20.dp,
+                                    end = 20.dp,
+                                    top = 52.dp,
+                                    bottom = 16.dp,
+                                ),
                             )
                         }
 
@@ -411,17 +413,6 @@ fun AnalyticsScreen(
                 menuActions = menuActions,
                 isScrolling = isScrolling,
             )
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = navBottom + 24.dp),
-            ) {
-                BackToTopFab(
-                    isVisible = showBackToTop,
-                    onClick = { scope.launch { listState.animateScrollToItem(0) } },
-                )
-            }
 
             SnackbarHost(
                 hostState = snackbarHostState,
@@ -522,11 +513,11 @@ private fun TrackedPeriodBanner(
         }
         AnimatedVisibility(visible = hasDataGap, enter = fadeIn(), exit = fadeOut()) {
             Icon(
-                imageVector = Icons.Rounded.Info,
+                imageVector = Icons.Outlined.Info,
                 contentDescription = stringResource(R.string.historical_data_cleared),
                 tint = MaterialTheme.colorScheme.tertiary,
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(18.dp)
                     .clickable(onClick = onGapClick),
             )
         }

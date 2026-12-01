@@ -88,6 +88,9 @@ class AnalyticsViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             syncService.initializeTracking()
             syncService.syncUsageStats()
+            if (cachedInstalledApps.isNotEmpty()) {
+                computeStatsAndSlice()
+            }
         }
 
         refreshPermission()
@@ -126,7 +129,7 @@ class AnalyticsViewModel @Inject constructor(
             it.copy(
                 selectedRange = range,
                 touchedIndex = -1,
-                isRangeLoading = range != UsageTimeRange.ALL,
+                isRangeLoading = true,
             )
         }
         viewModelScope.launch { computeStatsAndSlice() }

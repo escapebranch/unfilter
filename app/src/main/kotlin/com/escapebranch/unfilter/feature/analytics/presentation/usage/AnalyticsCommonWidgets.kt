@@ -38,9 +38,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
+import com.escapebranch.unfilter.core.ui.softShadow
 import java.util.Locale
 
 @Composable
@@ -58,6 +60,12 @@ fun AnalyticsSearchBar(
         modifier = modifier
             .fillMaxWidth()
             .height(50.dp)
+            .softShadow(
+                color = Color.Black.copy(alpha = 0.02f),
+                blurRadius = 15.dp,
+                offsetY = 4.dp,
+                cornerRadius = 16.dp,
+            )
             .clip(shape)
             .background(bgColor)
             .border(
@@ -186,6 +194,7 @@ fun TopCountFilterButton(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            offset = DpOffset(0.dp, 40.dp),
             shape = RoundedCornerShape(16.dp),
         ) {
             listOf(5, 10, 20).forEach { count ->

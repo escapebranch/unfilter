@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -55,7 +57,8 @@ fun UsageStatsSharePoster(
 ) {
     Column(
         modifier = modifier
-            .width(400.dp)
+            .requiredWidth(400.dp)
+            .wrapContentHeight(unbounded = true)
             .background(
                 Brush.linearGradient(
                     colors = listOf(Color(0xFF1A1A1A), Color(0xFF000000)),
@@ -262,7 +265,7 @@ fun UsageStatsSharePoster(
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(40.dp))
 
         // Footer
         Row(
@@ -284,7 +287,7 @@ fun UsageStatsSharePoster(
                 fontWeight = FontWeight.Medium,
             )
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(32.dp))
     }
 }
 

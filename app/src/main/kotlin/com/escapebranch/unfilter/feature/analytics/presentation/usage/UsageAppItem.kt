@@ -1,6 +1,7 @@
 package com.escapebranch.unfilter.feature.analytics.presentation.usage
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -23,10 +24,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.ui.AppIconImage
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.engine.AppIconLoader
 import com.escapebranch.unfilter.engine.DeviceApp
 import java.util.Locale
@@ -48,17 +52,22 @@ fun UsageAppItem(
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         },
-        animationSpec = tween(200),
+        animationSpec = tween(200, easing = AppMotion.EaseOutCubic),
         label = "UsageItemBg",
     )
     val borderColor by animateColorAsState(
         targetValue = if (isTouched) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
         } else {
             MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
         },
-        animationSpec = tween(200),
+        animationSpec = tween(200, easing = AppMotion.EaseOutCubic),
         label = "UsageItemBorder",
+    )
+    val animatedPercent by animateFloatAsState(
+        targetValue = percent.coerceIn(0f, 1f),
+        animationSpec = tween(500),
+        label = "UsagePercent",
     )
 
     val shape = RoundedCornerShape(24.dp)
@@ -67,6 +76,18 @@ fun UsageAppItem(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp)
+            .then(
+                if (isTouched) {
+                    Modifier.softShadow(
+                        color = Color.Black.copy(alpha = 0.05f),
+                        blurRadius = 10.dp,
+                        offsetY = 4.dp,
+                        cornerRadius = 24.dp,
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .clip(shape)
             .background(containerColor)
             .border(1.dp, borderColor, shape)
@@ -81,7 +102,8 @@ fun UsageAppItem(
             packageName = app.packageName,
             iconLoader = iconLoader,
             size = 48.dp,
-            cornerRadius = 14.dp,
+            isCircular = true,
+            whiteBackdrop = true,
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -118,8 +140,14 @@ fun UsageAppItem(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(percent.coerceIn(0f, 1f))
+                        .fillMaxWidth(animatedPercent)
                         .height(6.dp)
+                        .softShadow(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                            blurRadius = 4.dp,
+                            offsetY = 2.dp,
+                            cornerRadius = 3.dp,
+                        )
                         .clip(RoundedCornerShape(3.dp))
                         .background(MaterialTheme.colorScheme.primary),
                 )

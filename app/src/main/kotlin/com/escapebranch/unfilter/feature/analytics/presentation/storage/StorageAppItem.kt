@@ -2,6 +2,7 @@ package com.escapebranch.unfilter.feature.analytics.presentation.storage
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -37,11 +38,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.ui.AppIconImage
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.engine.AppIconLoader
 import com.escapebranch.unfilter.engine.DeviceApp
 import com.escapebranch.unfilter.engine.StorageBreakdown
@@ -66,17 +70,22 @@ fun StorageAppItem(
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         },
-        animationSpec = tween(200),
+        animationSpec = tween(200, easing = AppMotion.EaseOutCubic),
         label = "StorageItemBg",
     )
     val borderColor by animateColorAsState(
         targetValue = if (isTouched) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
         } else {
             MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
         },
-        animationSpec = tween(200),
+        animationSpec = tween(200, easing = AppMotion.EaseOutCubic),
         label = "StorageItemBorder",
+    )
+    val animatedPercent by animateFloatAsState(
+        targetValue = percent.coerceIn(0f, 1f),
+        animationSpec = tween(500),
+        label = "StoragePercent",
     )
     val shape = RoundedCornerShape(24.dp)
 
@@ -84,6 +93,18 @@ fun StorageAppItem(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 12.dp)
+            .then(
+                if (isTouched) {
+                    Modifier.softShadow(
+                        color = Color.Black.copy(alpha = 0.05f),
+                        blurRadius = 10.dp,
+                        offsetY = 4.dp,
+                        cornerRadius = 24.dp,
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .clip(shape)
             .background(containerColor)
             .border(1.dp, borderColor, shape)
@@ -98,7 +119,8 @@ fun StorageAppItem(
                 packageName = app.packageName,
                 iconLoader = iconLoader,
                 size = 48.dp,
-                cornerRadius = 14.dp,
+                isCircular = true,
+                whiteBackdrop = true,
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -133,8 +155,14 @@ fun StorageAppItem(
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(percent.coerceIn(0f, 1f))
+                            .fillMaxWidth(animatedPercent)
                             .height(6.dp)
+                            .softShadow(
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                                blurRadius = 4.dp,
+                                offsetY = 2.dp,
+                                cornerRadius = 3.dp,
+                            )
                             .clip(RoundedCornerShape(3.dp))
                             .background(MaterialTheme.colorScheme.primary),
                     )
@@ -151,9 +179,9 @@ fun StorageAppItem(
             Column {
                 Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -170,7 +198,7 @@ fun StorageAppItem(
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
                         .border(
                             1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f),
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f),
                             RoundedCornerShape(12.dp),
                         )
                         .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -181,8 +209,8 @@ fun StorageAppItem(
                     Box(
                         modifier = Modifier
                             .width(1.dp)
-                            .height(18.dp)
-                            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)),
+                            .height(20.dp)
+                            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)),
                     )
                     SmallMicroStat("External Cache", app.externalCacheSize)
                 }
