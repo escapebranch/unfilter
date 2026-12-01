@@ -13,7 +13,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ClipOp
@@ -21,10 +20,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
+import com.escapebranch.unfilter.core.ui.captureViewBitmap
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 
@@ -43,7 +42,7 @@ fun ThemeTransitionWrapper(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val graphicsLayer = rememberGraphicsLayer()
+    val view = LocalView.current
     val scope = rememberCoroutineScope()
     val animatable = remember { Animatable(0f) }
 
@@ -52,13 +51,17 @@ fun ThemeTransitionWrapper(
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var isAnimating by remember { mutableStateOf(false) }
 
-    val triggerSwitch: ThemeSwitchHandler = remember(graphicsLayer, scope) {
+    val triggerSwitch: ThemeSwitchHandler = remember(view, scope) {
         { center, onSwitch ->
             if (!isAnimating) {
                 scope.launch {
                     isAnimating = true
                     try {
-                        val captured = graphicsLayer.toImageBitmap()
+                        val captured = captureViewBitmap(view)
+                        if (captured == null) {
+                            onSwitch()
+                            return@launch
+                        }
                         snapshot = captured
                         revealCenter = center
                         animatable.snapTo(0f)
@@ -87,18 +90,7 @@ fun ThemeTransitionWrapper(
                 .fillMaxSize()
                 .onSizeChanged { containerSize = it },
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawWithContent {
-                        graphicsLayer.record {
-                            this@drawWithContent.drawContent()
-                        }
-                        drawLayer(graphicsLayer)
-                    },
-            ) {
-                content()
-            }
+            content()
 
             val currentSnapshot = snapshot
             val currentCenter = revealCenter

@@ -172,7 +172,7 @@ fun TopCountFilterButton(
                     shape = shape,
                 )
                 .clickable { expanded = true }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 13.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -194,8 +194,15 @@ fun TopCountFilterButton(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            offset = DpOffset(0.dp, 8.dp),
+            offset = DpOffset(0.dp, 6.dp),
             shape = RoundedCornerShape(16.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+            shadowElevation = 8.dp,
+            border = androidx.compose.foundation.BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.10f),
+            ),
         ) {
             listOf(5, 10, 20).forEach { count ->
                 DropdownMenuItem(

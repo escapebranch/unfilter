@@ -92,35 +92,39 @@ fun PermissionDialog(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .animateEnterExit(
                         enter = scaleIn(initialScale = 0.85f, animationSpec = tween(400, easing = AppMotion.EaseOutBack)),
                         exit = scaleOut(targetScale = 0.90f, animationSpec = tween(250)),
                     )
-                    .fillMaxWidth(0.85f)
-                    .widthIn(max = 400.dp)
-                    .softShadow(
-                        color = Color.Black.copy(alpha = 0.2f),
-                        blurRadius = 20.dp,
-                        offsetY = 10.dp,
-                        cornerRadius = 28.dp,
-                    )
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(28.dp),
-                    )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(vertical = 36.dp),
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth(0.85f)
+                        .widthIn(max = 400.dp)
+                        .softShadow(
+                            color = Color.Black.copy(alpha = 0.2f),
+                            blurRadius = 20.dp,
+                            offsetY = 10.dp,
+                            cornerRadius = 28.dp,
+                        )
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            shape = RoundedCornerShape(28.dp),
+                        )
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                        )
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                 Box(
                     modifier = Modifier
                         .size(64.dp)
@@ -201,6 +205,7 @@ fun PermissionDialog(
                             textDecoration = TextDecoration.Underline,
                         ),
                     )
+                }
                 }
             }
         }

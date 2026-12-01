@@ -557,7 +557,7 @@ private fun ShareStatsPillButton(
             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f))
             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), shape)
             .clickable(enabled = !isSharing, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 17.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (isSharing) {

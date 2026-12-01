@@ -511,7 +511,7 @@ private fun AppHeaderCard(
                 .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f))
                 .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.20f), RoundedCornerShape(24.dp))
                 .clickable(onClick = onShareClick)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 21.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(

@@ -333,7 +333,7 @@ private fun CategoryChip(
                 shape = RoundedCornerShape(radius),
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = hPad, vertical = vPad),
+            .padding(horizontal = hPad + 1.dp, vertical = vPad + 1.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

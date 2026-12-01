@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.escapebranch.unfilter.core.theme.AppMotion
+import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.AppIconImage
 import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.engine.AppIconLoader
@@ -64,9 +65,10 @@ fun StorageAppItem(
     onInspectBreakdown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isDark = LocalIsDarkTheme.current
     val containerColor by animateColorAsState(
         targetValue = if (isTouched) {
-            MaterialTheme.colorScheme.surfaceContainerHighest
+            if (isDark) Color(0xFF282828) else Color(0xFFF3F3F3)
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         },
@@ -135,7 +137,9 @@ fun StorageAppItem(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .background(
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.10f else 0.08f),
+                        ),
                 ) {
                     Box(
                         modifier = Modifier

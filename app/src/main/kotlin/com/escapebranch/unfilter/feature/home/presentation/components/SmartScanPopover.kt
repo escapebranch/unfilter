@@ -2,13 +2,11 @@ package com.escapebranch.unfilter.feature.home.presentation.components
 
 import android.graphics.BlurMaskFilter
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -31,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
@@ -74,12 +73,12 @@ fun SmartScanPopover(
         modifier = modifier,
         enter = fadeIn(tween(250, easing = AppMotion.EaseOut)) + scaleIn(
             initialScale = 0.92f,
-            transformOrigin = TransformOrigin(1f, 0f),
+            transformOrigin = TransformOrigin(0.9f, 0.08f),
             animationSpec = tween(250, easing = AppMotion.EaseOutBack),
         ),
         exit = fadeOut(tween(250, easing = AppMotion.EaseOut)) + scaleOut(
             targetScale = 0.92f,
-            transformOrigin = TransformOrigin(1f, 0f),
+            transformOrigin = TransformOrigin(0.9f, 0.08f),
             animationSpec = tween(250, easing = AppMotion.EaseOutBack),
         ),
     ) {
@@ -88,6 +87,7 @@ fun SmartScanPopover(
         val radiusPx = with(density) { 14.dp.toPx() }
         val pointerRightPx = with(density) { pointerOffsetFromRight.toPx() }
         val shadowBlurPx = with(density) { (8.dp.toPx() * 0.57735f + 0.5f).coerceAtLeast(0.5f) }
+        val shadowColorArgb = shadowColor.toArgb()
         val popoverShape = GenericShape { size, _ ->
             addPath(
                 buildUnifiedPopoverPath(
@@ -101,57 +101,72 @@ fun SmartScanPopover(
             )
         }
 
-        Box {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val path = buildUnifiedPopoverPath(
-                    width = size.width,
-                    height = size.height,
-                    pointerOffsetFromRight = pointerRightPx,
-                    pointerWidth = pointerWidthPx,
-                    pointerHeight = pointerHeightPx,
-                    borderRadius = radiusPx,
-                )
-                drawIntoCanvas { canvas ->
-                    val shadowPaint = Paint().asFrameworkPaint().apply {
-                        color = shadowColor.toArgb()
-                        maskFilter = BlurMaskFilter(shadowBlurPx, BlurMaskFilter.Blur.NORMAL)
-                    }
-                    canvas.nativeCanvas.save()
-                    canvas.nativeCanvas.translate(0f, 3.dp.toPx())
-                    canvas.nativeCanvas.drawPath(path.asAndroidPath(), shadowPaint)
-                    canvas.nativeCanvas.restore()
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .clip(popoverShape)
-                    .glassEffect(
-                        hazeState = hazeState,
-                        tintColor = popoverTint,
-                        blurRadius = 12.dp,
-                        backgroundColor = MaterialTheme.colorScheme.background,
-                        fallbackColor = popoverFallback,
-                    ),
-            ) {
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    val path = buildUnifiedPopoverPath(
-                        width = size.width,
-                        height = size.height,
-                        pointerOffsetFromRight = pointerRightPx,
-                        pointerWidth = pointerWidthPx,
-                        pointerHeight = pointerHeightPx,
-                        borderRadius = radiusPx,
-                    )
-                    drawPath(path = path, color = borderColor, style = Stroke(width = 1.dp.toPx()))
-                }
-                Row(
+        Box(modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 18.dp)) {
+            Box {
+                Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable(onClick = onTap)
-                        .padding(start = 10.dp, top = 12.dp, end = 8.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .matchParentSize()
+                        .drawWithCache {
+                            val androidPath = buildUnifiedPopoverPath(
+                                width = size.width,
+                                height = size.height,
+                                pointerOffsetFromRight = pointerRightPx,
+                                pointerWidth = pointerWidthPx,
+                                pointerHeight = pointerHeightPx,
+                                borderRadius = radiusPx,
+                            ).asAndroidPath()
+                            val frameworkPaint = Paint().asFrameworkPaint().apply {
+                                color = shadowColorArgb
+                                maskFilter = BlurMaskFilter(shadowBlurPx, BlurMaskFilter.Blur.NORMAL)
+                            }
+                            val shadowOffsetYPx = 3.dp.toPx()
+                            onDrawBehind {
+                                drawIntoCanvas { canvas ->
+                                    canvas.nativeCanvas.save()
+                                    canvas.nativeCanvas.translate(0f, shadowOffsetYPx)
+                                    canvas.nativeCanvas.drawPath(androidPath, frameworkPaint)
+                                    canvas.nativeCanvas.restore()
+                                }
+                            }
+                        },
+                )
+
+                Box(
+                    modifier = Modifier
+                        .clip(popoverShape)
+                        .glassEffect(
+                            hazeState = hazeState,
+                            tintColor = popoverTint,
+                            blurRadius = 12.dp,
+                            backgroundColor = MaterialTheme.colorScheme.background,
+                            fallbackColor = popoverFallback,
+                        ),
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .drawWithCache {
+                                val path = buildUnifiedPopoverPath(
+                                    width = size.width,
+                                    height = size.height,
+                                    pointerOffsetFromRight = pointerRightPx,
+                                    pointerWidth = pointerWidthPx,
+                                    pointerHeight = pointerHeightPx,
+                                    borderRadius = radiusPx,
+                                )
+                                val borderStroke = Stroke(width = 1.dp.toPx())
+                                onDrawBehind {
+                                    drawPath(path = path, color = borderColor, style = borderStroke)
+                                }
+                            },
+                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(onClick = onTap)
+                            .padding(start = 10.dp, top = 12.dp, end = 8.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                     Box(
                         modifier = Modifier
                             .size(23.dp)
@@ -202,6 +217,7 @@ fun SmartScanPopover(
                     }
                 }
             }
+        }
         }
     }
 }

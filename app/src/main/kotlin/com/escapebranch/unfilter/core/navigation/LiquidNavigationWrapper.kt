@@ -18,14 +18,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -34,6 +31,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
+import com.escapebranch.unfilter.core.ui.captureViewBitmap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
@@ -80,7 +78,6 @@ fun LiquidNavigationWrapper(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val graphicsLayer = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val isDark = LocalIsDarkTheme.current
@@ -95,13 +92,17 @@ fun LiquidNavigationWrapper(
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var isAnimating by remember { mutableStateOf(false) }
 
-    val navigator = remember(graphicsLayer, scope, isDark, scaffoldBg) {
+    val navigator = remember(view, scope, isDark, scaffoldBg) {
         LiquidNavigator { overrideColor, onNavigate ->
             if (isAnimating) return@LiquidNavigator
             scope.launch {
                 isAnimating = true
                 try {
-                    val captured = graphicsLayer.toImageBitmap()
+                    val captured = captureViewBitmap(view)
+                    if (captured == null) {
+                        onNavigate()
+                        return@launch
+                    }
                     val size = containerSize
                     val rawTap = TapTracker.lastTapPosition
                     val origin = if (rawTap != Offset.Zero) {
@@ -148,18 +149,7 @@ fun LiquidNavigationWrapper(
                 .trackGlobalTaps()
                 .onSizeChanged { containerSize = it },
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawWithContent {
-                        graphicsLayer.record {
-                            this@drawWithContent.drawContent()
-                        }
-                        drawLayer(graphicsLayer)
-                    },
-            ) {
-                content()
-            }
+            content()
 
             val currentSnapshot = snapshot
             if (isAnimating && currentSnapshot != null) {

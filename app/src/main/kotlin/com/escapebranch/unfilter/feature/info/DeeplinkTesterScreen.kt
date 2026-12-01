@@ -580,7 +580,7 @@ fun DeeplinkTesterScreen(
                                     launchFailedMsg = launchFailedMsg,
                                 )
                             }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 17.dp, vertical = 13.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -613,7 +613,7 @@ fun DeeplinkTesterScreen(
                                 RoundedCornerShape(30.dp),
                             )
                             .clickable { showExamplesSheet = true }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 17.dp, vertical = 13.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

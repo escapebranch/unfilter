@@ -576,7 +576,7 @@ private fun HomeMainScaffold(
                 onDismiss = onDismissSmartScanHint,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = statusBarTop + 48.dp, end = 20.dp),
+                    .padding(top = (statusBarTop + 40.dp).coerceAtLeast(0.dp), end = 4.dp),
             )
 
             updateOverlay()
@@ -808,7 +808,7 @@ private fun HomeCollapsingHeader(
                             shape = RoundedCornerShape(30.dp),
                         )
                         .clickable(onClick = onOpenScanOptions)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 17.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -852,7 +852,7 @@ private fun HomeCollapsingHeader(
                                 shape = RoundedCornerShape(14.dp),
                             )
                             .clickable(onClick = onOpenDrawer)
-                            .padding(10.dp),
+                            .padding(11.5.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(

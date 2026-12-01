@@ -64,7 +64,7 @@ import dev.chrisbanes.haze.hazeEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -141,64 +141,76 @@ fun Modifier.softShadow(
     spread: Dp = 0.dp,
     isCircle: Boolean = false,
     clipOutInterior: Boolean = false,
-): Modifier = drawBehind {
-    if (color.alpha <= 0f) return@drawBehind
+): Modifier = drawWithCache {
+    if (color.alpha <= 0f) {
+        return@drawWithCache onDrawBehind {}
+    }
     val blurPx = (blurRadius.toPx() * 0.57735f + 0.5f).coerceAtLeast(0.5f)
     val spreadPx = spread.toPx()
     val dx = offsetX.toPx()
     val dy = offsetY.toPx()
+    val colorArgb = color.toArgb()
 
-    drawIntoCanvas { canvas ->
-        val paint = Paint()
-        val frameworkPaint = paint.asFrameworkPaint()
-        frameworkPaint.color = color.toArgb()
+    val paint = Paint().apply {
+        val frameworkPaint = asFrameworkPaint()
+        frameworkPaint.color = colorArgb
         frameworkPaint.maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+    }
 
-        val left = dx - spreadPx
-        val top = dy - spreadPx
-        val right = size.width + dx + spreadPx
-        val bottom = size.height + dy + spreadPx
-        val radiusPx = cornerRadius.toPx().coerceAtLeast(0f)
+    val left = dx - spreadPx
+    val top = dy - spreadPx
+    val right = size.width + dx + spreadPx
+    val bottom = size.height + dy + spreadPx
+    val radiusPx = cornerRadius.toPx().coerceAtLeast(0f)
 
-        canvas.save()
-        if (clipOutInterior) {
-            val interiorPath = Path().apply {
-                if (isCircle) {
-                    addOval(Rect(0f, 0f, size.width, size.height))
-                } else {
-                    addRoundRect(
-                        RoundRect(
-                            left = 0f,
-                            top = 0f,
-                            right = size.width,
-                            bottom = size.height,
-                            cornerRadius = CornerRadius(radiusPx, radiusPx),
-                        ),
-                    )
-                }
+    val interiorPath = if (clipOutInterior) {
+        Path().apply {
+            if (isCircle) {
+                addOval(Rect(0f, 0f, size.width, size.height))
+            } else {
+                addRoundRect(
+                    RoundRect(
+                        left = 0f,
+                        top = 0f,
+                        right = size.width,
+                        bottom = size.height,
+                        cornerRadius = CornerRadius(radiusPx, radiusPx),
+                    ),
+                )
             }
-            canvas.clipPath(interiorPath, ClipOp.Difference)
         }
+    } else {
+        null
+    }
 
-        if (isCircle) {
-            val radius = (minOf(right - left, bottom - top) / 2f).coerceAtLeast(0f)
-            canvas.drawCircle(
-                center = Offset((left + right) / 2f, (top + bottom) / 2f),
-                radius = radius,
-                paint = paint,
-            )
-        } else {
-            canvas.drawRoundRect(
-                left = left,
-                top = top,
-                right = right,
-                bottom = bottom,
-                radiusX = radiusPx,
-                radiusY = radiusPx,
-                paint = paint,
-            )
+    val circleCenter = Offset((left + right) / 2f, (top + bottom) / 2f)
+    val circleRadius = (minOf(right - left, bottom - top) / 2f).coerceAtLeast(0f)
+
+    onDrawBehind {
+        drawIntoCanvas { canvas ->
+            canvas.save()
+            if (interiorPath != null) {
+                canvas.clipPath(interiorPath, ClipOp.Difference)
+            }
+            if (isCircle) {
+                canvas.drawCircle(
+                    center = circleCenter,
+                    radius = circleRadius,
+                    paint = paint,
+                )
+            } else {
+                canvas.drawRoundRect(
+                    left = left,
+                    top = top,
+                    right = right,
+                    bottom = bottom,
+                    radiusX = radiusPx,
+                    radiusY = radiusPx,
+                    paint = paint,
+                )
+            }
+            canvas.restore()
         }
-        canvas.restore()
     }
 }
 
@@ -493,7 +505,7 @@ fun BackToTopFab(
     }
     AnimatedVisibility(
         visible = isVisible,
-        modifier = modifier.padding(bottom = AppSpacing.xl, end = AppSpacing.sm),
+        modifier = modifier.padding(bottom = 10.dp),
         enter = scaleIn(
             initialScale = 0f,
             animationSpec = tween(AppDurations.STANDARD_MS, easing = AppMotion.EaseOutBack),
@@ -504,37 +516,46 @@ fun BackToTopFab(
         ),
     ) {
         Box(
-            modifier = Modifier
-                .size(56.dp)
-                .softShadow(
-                    color = Color.Black.copy(alpha = 0.08f),
-                    blurRadius = 15.dp,
-                    offsetY = 6.dp,
-                    isCircle = true,
-                    clipOutInterior = true,
-                )
-                .clip(CircleShape)
-                .glassEffect(
-                    hazeState = hazeState,
-                    tintColor = tint,
-                    blurRadius = 10.dp,
-                    backgroundColor = MaterialTheme.colorScheme.background,
-                    fallbackColor = tint,
-                )
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = AppOpacity.LIGHT),
-                    shape = CircleShape,
-                )
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(
+                start = 18.dp,
+                top = 12.dp,
+                end = AppSpacing.sm,
+                bottom = 22.dp,
+            ),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.KeyboardArrowUp,
-                contentDescription = "Back to top",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .softShadow(
+                        color = Color.Black.copy(alpha = 0.08f),
+                        blurRadius = 15.dp,
+                        offsetY = 6.dp,
+                        isCircle = true,
+                        clipOutInterior = true,
+                    )
+                    .clip(CircleShape)
+                    .glassEffect(
+                        hazeState = hazeState,
+                        tintColor = tint,
+                        blurRadius = 10.dp,
+                        backgroundColor = MaterialTheme.colorScheme.background,
+                        fallbackColor = tint,
+                    )
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = AppOpacity.LIGHT),
+                        shape = CircleShape,
+                    )
+                    .clickable(onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowUp,
+                    contentDescription = "Back to top",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp),
+                )
+            }
         }
     }
 }

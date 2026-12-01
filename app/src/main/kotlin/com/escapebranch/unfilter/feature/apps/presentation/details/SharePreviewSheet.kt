@@ -179,7 +179,6 @@ fun SharePreviewSheet(
                     )
                     .fillMaxWidth()
                     .fillMaxHeight(0.85f)
-                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                     .background(MaterialTheme.colorScheme.background)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },

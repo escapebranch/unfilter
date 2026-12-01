@@ -2,12 +2,10 @@ package com.escapebranch.unfilter.core.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -55,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -95,8 +94,14 @@ fun PremiumAppBar(
 
     var isVisible by remember { mutableStateOf(true) }
     var menuExpanded by remember { mutableStateOf(false) }
-    val menuTransitionState = remember { MutableTransitionState(false) }
-    menuTransitionState.targetState = menuExpanded
+    val menuProgress by animateFloatAsState(
+        targetValue = if (menuExpanded) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (menuExpanded) 200 else 150,
+            easing = if (menuExpanded) AppMotion.EaseOutCubic else AppMotion.EaseIn,
+        ),
+        label = "appBarMenuProgress",
+    )
 
     LaunchedEffect(isScrolling, isFixed) {
         if (isFixed) {
@@ -124,14 +129,9 @@ fun PremiumAppBar(
     }
     val pillFallback = if (isDark) Color(0xEB212121) else Color(0xEBF4F4F4)
     val pillShape = RoundedCornerShape(20.dp)
-    val menuVisibleOrAnimating = menuTransitionState.currentState || menuTransitionState.targetState
 
-    Box(
-        modifier = modifier.then(
-            if (menuVisibleOrAnimating) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
-        ),
-    ) {
-        if (menuVisibleOrAnimating) {
+    Box(modifier = modifier.fillMaxSize()) {
+        if (menuExpanded) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -147,14 +147,18 @@ fun PremiumAppBar(
             visible = isVisible,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .padding(top = statusTop + 8.dp, start = 16.dp, end = 16.dp, bottom = 8.dp),
+                .fillMaxWidth(),
             enter = fadeIn(tween(200, easing = AppMotion.EaseOutQuart)) +
                 slideInVertically(tween(250, easing = AppMotion.EaseOutQuart)) { -slideOffsetPx },
             exit = fadeOut(tween(200, easing = AppMotion.EaseOutQuart)) +
                 slideOutVertically(tween(250, easing = AppMotion.EaseOutQuart)) { -slideOffsetPx },
         ) {
-            Row(
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = statusTop + 8.dp, start = 16.dp, end = 16.dp, bottom = 24.dp),
+            ) {
+                Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(46.dp)
@@ -239,10 +243,11 @@ fun PremiumAppBar(
                     // Keep title visually centered when no actions/menu are present
                     Spacer(modifier = Modifier.width(36.dp))
                 }
+                }
             }
         }
 
-        if (hasMenu && menuVisibleOrAnimating) {
+        if (hasMenu && menuProgress > 0.005f) {
             val menuWidth = if (menuActions.isNotEmpty()) 180.dp else 160.dp
             val menuTint = if (isDark) {
                 Color(0xFF1A1A1A).copy(alpha = 0.88f)
@@ -256,23 +261,18 @@ fun PremiumAppBar(
             }
             val menuShape = RoundedCornerShape(18.dp)
 
-            AnimatedVisibility(
-                visibleState = menuTransitionState,
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = statusTop + 53.dp, end = 16.dp),
-                enter = fadeIn(tween(200, easing = AppMotion.EaseOutCubic)) +
-                    scaleIn(
-                        initialScale = 0.92f,
-                        transformOrigin = TransformOrigin(1f, 0f),
-                        animationSpec = tween(200, easing = AppMotion.EaseOutCubic),
-                    ),
-                exit = fadeOut(tween(150)) +
-                    scaleOut(
-                        targetScale = 0.92f,
-                        transformOrigin = TransformOrigin(1f, 0f),
-                        animationSpec = tween(150),
-                    ),
+                    .padding(top = (statusTop + 42.dp).coerceAtLeast(0.dp))
+                    .graphicsLayer {
+                        alpha = menuProgress
+                        val scale = 0.92f + 0.08f * menuProgress
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(0.92f, 0.08f)
+                    }
+                    .padding(start = 28.dp, top = 20.dp, end = 16.dp, bottom = 36.dp),
             ) {
                 Column(
                     modifier = Modifier

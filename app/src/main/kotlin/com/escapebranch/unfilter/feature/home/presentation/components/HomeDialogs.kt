@@ -140,55 +140,59 @@ fun ScanOptionsDialog(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .animateEnterExit(
                         enter = scaleIn(initialScale = 0.95f, animationSpec = tween(200, easing = AppMotion.EaseOutCubic)),
                         exit = scaleOut(targetScale = 0.95f, animationSpec = tween(200)),
                     )
-                    .padding(24.dp)
-                    .width(340.dp)
-                    .softShadow(
-                        color = Color.Black.copy(alpha = 0.25f),
-                        blurRadius = 32.dp,
-                        offsetY = 16.dp,
-                        cornerRadius = 28.dp,
-                    )
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(if (isDark) Color(0xFF1E1E1E) else Color.White)
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                        shape = RoundedCornerShape(28.dp),
-                    )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
-                    .padding(24.dp),
+                    .padding(horizontal = 24.dp, vertical = 48.dp),
             ) {
-                DialogHeader(
-                    icon = Icons.Rounded.Radar,
-                    title = stringResource(R.string.scan_options),
-                    subtitle = stringResource(R.string.scan_options_subtitle),
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-                ModalOptionTile(
-                    title = stringResource(R.string.full_system_scan),
-                    description = stringResource(R.string.full_system_scan_subtitle),
-                    icon = Icons.Rounded.TravelExplore,
-                    accentColor = if (isDark) Color(0xFF64B5F6) else Color(0xFF1976D2),
-                    onClick = onFullScan,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                ModalOptionTile(
-                    title = stringResource(R.string.smart_revalidate),
-                    description = stringResource(R.string.smart_revalidate_subtitle),
-                    icon = Icons.Rounded.PublishedWithChanges,
-                    accentColor = if (isDark) Color(0xFF81C784) else Color(0xFF388E3C),
-                    onClick = onRevalidate,
-                )
+                Column(
+                    modifier = Modifier
+                        .width(340.dp)
+                        .softShadow(
+                            color = Color.Black.copy(alpha = 0.25f),
+                            blurRadius = 32.dp,
+                            offsetY = 16.dp,
+                            cornerRadius = 28.dp,
+                        )
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(if (isDark) Color(0xFF1E1E1E) else Color.White)
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
+                            shape = RoundedCornerShape(28.dp),
+                        )
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                        )
+                        .padding(24.dp),
+                ) {
+                    DialogHeader(
+                        icon = Icons.Rounded.Radar,
+                        title = stringResource(R.string.scan_options),
+                        subtitle = stringResource(R.string.scan_options_subtitle),
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    ModalOptionTile(
+                        title = stringResource(R.string.full_system_scan),
+                        description = stringResource(R.string.full_system_scan_subtitle),
+                        icon = Icons.Rounded.TravelExplore,
+                        accentColor = if (isDark) Color(0xFF64B5F6) else Color(0xFF1976D2),
+                        onClick = onFullScan,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ModalOptionTile(
+                        title = stringResource(R.string.smart_revalidate),
+                        description = stringResource(R.string.smart_revalidate_subtitle),
+                        icon = Icons.Rounded.PublishedWithChanges,
+                        accentColor = if (isDark) Color(0xFF81C784) else Color(0xFF388E3C),
+                        onClick = onRevalidate,
+                    )
+                }
             }
         }
     }
@@ -216,43 +220,48 @@ fun RevalidateLoadingDialog(visible: Boolean) {
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .animateEnterExit(
                         enter = scaleIn(initialScale = 0.90f, animationSpec = tween(250, easing = AppMotion.EaseOutBack)),
                         exit = scaleOut(targetScale = 0.95f, animationSpec = tween(200)),
                     )
-                    .softShadow(
-                        color = Color.Black.copy(alpha = 0.15f),
-                        blurRadius = 30.dp,
-                        offsetY = 10.dp,
-                        cornerRadius = 18.dp,
-                    )
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (isDark) Color(0xFA1E1E1E) else Color(0xFAFFFFFF))
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f),
-                        shape = RoundedCornerShape(18.dp),
-                    )
-                    .padding(horizontal = 32.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = 32.dp, vertical = 40.dp),
             ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.5.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.checking_updates),
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
-                        letterSpacing = 0.2.sp,
-                    ),
-                )
+                Column(
+                    modifier = Modifier
+                        .softShadow(
+                            color = Color.Black.copy(alpha = 0.15f),
+                            blurRadius = 30.dp,
+                            offsetY = 10.dp,
+                            cornerRadius = 18.dp,
+                        )
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (isDark) Color(0xFA1E1E1E) else Color(0xFAFFFFFF))
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(18.dp),
+                        )
+                        .padding(horizontal = 32.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.5.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.checking_updates),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
+                            letterSpacing = 0.2.sp,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -292,71 +301,75 @@ fun ReportIssueDialog(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .animateEnterExit(
                         enter = scaleIn(initialScale = 0.95f, animationSpec = tween(200, easing = AppMotion.EaseOutCubic)),
                         exit = scaleOut(targetScale = 0.95f, animationSpec = tween(200)),
                     )
-                    .padding(24.dp)
-                    .width(340.dp)
-                    .softShadow(
-                        color = Color.Black.copy(alpha = 0.25f),
-                        blurRadius = 32.dp,
-                        offsetY = 16.dp,
-                        cornerRadius = 28.dp,
-                    )
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(if (isDark) Color(0xFF1E1E1E) else Color.White)
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                        shape = RoundedCornerShape(28.dp),
-                    )
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
-                    .padding(24.dp),
+                    .padding(horizontal = 24.dp, vertical = 48.dp),
             ) {
-                DialogHeader(
-                    icon = Icons.Outlined.BugReport,
-                    title = stringResource(R.string.report_issue),
-                    subtitle = stringResource(R.string.report_issue_subtitle),
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-                val bugColor = if (isDark) Color(0xFF64B5F6) else Color(0xFF1976D2)
-                ModalOptionTile(
-                    title = stringResource(R.string.report_bug),
-                    description = stringResource(R.string.report_bug_subtitle),
-                    accentColor = bugColor,
-                    iconContent = {
-                        StackVectorIcon(
-                            assetPath = "file:///android_asset/vectors/icon_github.svg",
-                            contentDescription = null,
-                            tint = bugColor,
-                            modifier = Modifier.size(24.dp),
+                Column(
+                    modifier = Modifier
+                        .width(340.dp)
+                        .softShadow(
+                            color = Color.Black.copy(alpha = 0.25f),
+                            blurRadius = 32.dp,
+                            offsetY = 16.dp,
+                            cornerRadius = 28.dp,
                         )
-                    },
-                    onClick = onReportBug,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                ModalOptionTile(
-                    title = stringResource(R.string.view_logs),
-                    description = stringResource(R.string.view_logs_subtitle),
-                    icon = Icons.AutoMirrored.Outlined.Article,
-                    accentColor = if (isDark) Color(0xFF81C784) else Color(0xFF388E3C),
-                    onClick = onViewLogs,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                ModalOptionTile(
-                    title = stringResource(R.string.export_logs),
-                    description = stringResource(R.string.export_logs_subtitle),
-                    icon = Icons.Outlined.FolderZip,
-                    accentColor = if (isDark) Color(0xFFFFB74D) else Color(0xFFF57C00),
-                    onClick = onExportLogs,
-                )
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(if (isDark) Color(0xFF1E1E1E) else Color.White)
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
+                            shape = RoundedCornerShape(28.dp),
+                        )
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                        )
+                        .padding(24.dp),
+                ) {
+                    DialogHeader(
+                        icon = Icons.Outlined.BugReport,
+                        title = stringResource(R.string.report_issue),
+                        subtitle = stringResource(R.string.report_issue_subtitle),
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                    val bugColor = if (isDark) Color(0xFF64B5F6) else Color(0xFF1976D2)
+                    ModalOptionTile(
+                        title = stringResource(R.string.report_bug),
+                        description = stringResource(R.string.report_bug_subtitle),
+                        accentColor = bugColor,
+                        iconContent = {
+                            StackVectorIcon(
+                                assetPath = "file:///android_asset/vectors/icon_github.svg",
+                                contentDescription = null,
+                                tint = bugColor,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
+                        onClick = onReportBug,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ModalOptionTile(
+                        title = stringResource(R.string.view_logs),
+                        description = stringResource(R.string.view_logs_subtitle),
+                        icon = Icons.AutoMirrored.Outlined.Article,
+                        accentColor = if (isDark) Color(0xFF81C784) else Color(0xFF388E3C),
+                        onClick = onViewLogs,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ModalOptionTile(
+                        title = stringResource(R.string.export_logs),
+                        description = stringResource(R.string.export_logs_subtitle),
+                        icon = Icons.Outlined.FolderZip,
+                        accentColor = if (isDark) Color(0xFFFFB74D) else Color(0xFFF57C00),
+                        onClick = onExportLogs,
+                    )
+                }
             }
         }
     }
