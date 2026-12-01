@@ -27,14 +27,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Article
-import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.FolderZip
+import androidx.compose.material.icons.rounded.CopyAll
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.UnfoldLess
 import androidx.compose.material.icons.rounded.UnfoldMore
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -43,14 +44,15 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +67,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -75,6 +78,7 @@ import com.escapebranch.unfilter.core.logging.LogEntry
 import com.escapebranch.unfilter.core.logging.LogLevel
 import com.escapebranch.unfilter.core.logging.LoggingService
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
+import com.escapebranch.unfilter.core.ui.PremiumSnackbar
 import com.escapebranch.unfilter.engine.AppActionsManager
 import com.escapebranch.unfilter.feature.analytics.presentation.usage.AnalyticsSearchBar
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -190,12 +194,17 @@ fun ViewLogsScreen(
     }
 
     val shareLogsSubject = stringResource(R.string.share_logs)
+    var lastSnackbarIsError by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                PremiumSnackbar(data = data, isError = lastSnackbarIsError)
+            }
+        },
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
@@ -206,7 +215,8 @@ fun ViewLogsScreen(
                         } else {
                             stringResource(R.string.logs_title)
                         },
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.5).sp,
                         ),
@@ -238,12 +248,17 @@ fun ViewLogsScreen(
                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 cm.setPrimaryClip(ClipData.newPlainText("Unfilter Logs", text))
                                 viewModel.clearSelection()
+                                lastSnackbarIsError = false
                                 scope.launch {
                                     snackbarHostState.showSnackbar("Selected logs copied to clipboard")
                                 }
                             },
                         ) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy Selected")
+                            Icon(
+                                imageVector = Icons.Rounded.CopyAll,
+                                contentDescription = "Copy Selected",
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     } else {
                         IconButton(onClick = viewModel::toggleAutoScroll) {
@@ -254,18 +269,29 @@ fun ViewLogsScreen(
                                     Icons.Rounded.UnfoldLess
                                 },
                                 contentDescription = "Toggle Auto-scroll",
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                         Box {
                             IconButton(onClick = { menuExpanded = true }) {
-                                Icon(Icons.Rounded.MoreVert, contentDescription = "More")
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = "More",
+                                    modifier = Modifier.size(20.dp),
+                                )
                             }
                             DropdownMenu(
                                 expanded = menuExpanded,
                                 onDismissRequest = { menuExpanded = false },
                             ) {
                                 DropdownMenuItem(
-                                    leadingIcon = { Icon(Icons.Rounded.BugReport, contentDescription = null) },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Outlined.BugReport,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
                                     text = { Text(stringResource(R.string.report_bug)) },
                                     onClick = {
                                         menuExpanded = false
@@ -273,7 +299,13 @@ fun ViewLogsScreen(
                                     },
                                 )
                                 DropdownMenuItem(
-                                    leadingIcon = { Icon(Icons.Rounded.FolderZip, contentDescription = null) },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Outlined.FolderZip,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
                                     text = { Text(stringResource(R.string.export_logs)) },
                                     onClick = {
                                         menuExpanded = false
@@ -281,6 +313,7 @@ fun ViewLogsScreen(
                                             context = context,
                                             subject = shareLogsSubject,
                                             onError = { msg ->
+                                                lastSnackbarIsError = true
                                                 scope.launch {
                                                     snackbarHostState.showSnackbar("Failed to export logs: $msg")
                                                 }
@@ -292,9 +325,10 @@ fun ViewLogsScreen(
                                 DropdownMenuItem(
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Rounded.DeleteOutline,
+                                            Icons.Outlined.DeleteOutline,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(20.dp),
                                         )
                                     },
                                     text = {
@@ -425,11 +459,13 @@ private fun LogRowItem(
         verticalAlignment = Alignment.Top,
     ) {
         if (isSelectionMode) {
-            Checkbox(
-                checked = isSelected,
-                onCheckedChange = { onClick() },
-                modifier = Modifier.size(24.dp),
-            )
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                Checkbox(
+                    checked = isSelected,
+                    onCheckedChange = { onClick() },
+                    modifier = Modifier.size(24.dp),
+                )
+            }
             Spacer(modifier = Modifier.width(8.dp))
         }
         Text(

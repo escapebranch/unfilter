@@ -26,20 +26,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.NewReleases
-import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -57,12 +60,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -70,10 +74,16 @@ import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
 import com.escapebranch.unfilter.BuildConfig
 import com.escapebranch.unfilter.R
+import com.escapebranch.unfilter.core.theme.AppBorderRadius
+import com.escapebranch.unfilter.core.theme.AppOpacity
+import com.escapebranch.unfilter.core.theme.AppSpacing
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.ExternalLinkTile
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
+import com.escapebranch.unfilter.core.ui.PremiumModalHeader
+import com.escapebranch.unfilter.core.ui.StackVectorIcon
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.core.version.ReleaseNotesData
 import com.escapebranch.unfilter.core.version.ReleaseNotesRepository
 import com.escapebranch.unfilter.engine.AppActionsManager
@@ -145,7 +155,7 @@ fun AboutScreen(
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val topBarClearance = statusTop + 66.dp
+    val topBarClearance = statusTop + 62.dp
 
     val isUpdateAvailable = uiState.updateInfo.availability == InAppUpdateAvailability.AVAILABLE ||
         uiState.releaseNotes?.isUpdateAvailable == true
@@ -160,7 +170,7 @@ fun AboutScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = topBarClearance + 12.dp,
-                bottom = navBottom + 32.dp,
+                bottom = navBottom + 12.dp,
                 start = 24.dp,
                 end = 24.dp,
             ),
@@ -173,6 +183,12 @@ fun AboutScreen(
                     Box(
                         modifier = Modifier
                             .size(72.dp)
+                            .softShadow(
+                                color = Color.Black.copy(alpha = if (isDark) 0.30f else 0.05f),
+                                blurRadius = 15.dp,
+                                offsetY = 8.dp,
+                                cornerRadius = 20.dp,
+                            )
                             .clip(RoundedCornerShape(20.dp))
                             .background(MaterialTheme.colorScheme.surface)
                             .border(
@@ -195,12 +211,13 @@ fun AboutScreen(
                         )
                     }
                     Spacer(modifier = Modifier.width(20.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "UnFilter",
                             style = MaterialTheme.typography.headlineMedium.copy(
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = (-0.5).sp,
+                                lineHeight = 1.1.em,
                             ),
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -240,50 +257,12 @@ fun AboutScreen(
 
             if (isUpdateAvailable || uiState.releaseNotes != null) {
                 item(key = "update_banner") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-                            .border(
-                                1.dp,
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                                RoundedCornerShape(20.dp),
-                            )
-                            .clickable { showReleaseNotes = true }
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.NewReleases,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (isUpdateAvailable) {
-                                    "Update Available (${uiState.releaseNotes?.latestVersion ?: "New"})"
-                                } else {
-                                    "Release Notes (${uiState.releaseNotes?.latestVersion ?: "v${uiState.versionName}"})"
-                                },
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            )
-                            Text(
-                                text = "Tap to view changelog & release notes",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
+                    UpdateBannerCard(
+                        version = uiState.releaseNotes?.latestVersion?.substringBefore('+') ?: uiState.versionName,
+                        changeCount = (uiState.releaseNotes?.features?.size ?: 0) + (uiState.releaseNotes?.fixes?.size ?: 0),
+                        isUpdateAvailable = isUpdateAvailable,
+                        onClick = { showReleaseNotes = true },
+                    )
                     Spacer(modifier = Modifier.height(24.dp))
                 }
             }
@@ -293,22 +272,31 @@ fun AboutScreen(
                     text = "Built for developers, tinkerers, and anyone who likes knowing what the apps they use are made of. UnFilter turns installed apps into a fun little dossier of frameworks, libraries, and device clues.",
                     style = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                        lineHeight = 25.sp,
+                        lineHeight = 1.6.em,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Normal,
                     ),
                 )
                 Spacer(modifier = Modifier.height(32.dp))
             }
 
             item(key = "how_it_works_card") {
+                val cardShape = RoundedCornerShape(24.dp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
+                        .softShadow(
+                            color = Color.Black.copy(alpha = if (isDark) 0.30f else 0.05f),
+                            blurRadius = 15.dp,
+                            offsetY = 8.dp,
+                            cornerRadius = 24.dp,
+                        )
+                        .clip(cardShape)
                         .background(MaterialTheme.colorScheme.surface)
                         .border(
                             1.dp,
                             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            RoundedCornerShape(24.dp),
+                            cardShape,
                         )
                         .clickable(onClick = onNavigateToHowItWorks)
                         .padding(20.dp),
@@ -321,7 +309,7 @@ fun AboutScreen(
                             .padding(12.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Lightbulb,
+                            imageVector = Icons.Outlined.Lightbulb,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(24.dp),
@@ -370,7 +358,7 @@ fun AboutScreen(
 
             item(key = "github_cta") {
                 GithubCtaCard(actionsManager = viewModel.actionsManager)
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(48.dp))
             }
 
             item(key = "copyright") {
@@ -385,6 +373,7 @@ fun AboutScreen(
                         ),
                     )
                 }
+                Spacer(modifier = Modifier.height(24.dp))
             }
         }
 
@@ -449,6 +438,131 @@ private fun AboutInfoRow(label: String, value: String) {
 }
 
 @Composable
+private fun UpdateBannerCard(
+    version: String,
+    changeCount: Int,
+    isUpdateAvailable: Boolean,
+    onClick: () -> Unit,
+) {
+    val isDark = LocalIsDarkTheme.current
+    val shape = RoundedCornerShape(AppBorderRadius.xl)
+    val borderColor = if (isUpdateAvailable) {
+        MaterialTheme.colorScheme.primary.copy(alpha = AppOpacity.MEDIUM)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = AppOpacity.MEDIUM_HIGH)
+    }
+    val shadowColor = if (isUpdateAvailable) {
+        MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.12f else 0.06f)
+    } else {
+        Color.Black.copy(alpha = if (isDark) 0.20f else 0.04f)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .softShadow(
+                color = shadowColor,
+                blurRadius = 20.dp,
+                offsetY = 6.dp,
+                cornerRadius = AppBorderRadius.xl,
+            )
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, borderColor, shape)
+            .clickable(onClick = onClick)
+            .padding(AppSpacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(AppBorderRadius.md))
+                .background(
+                    if (isUpdateAvailable) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = AppOpacity.LIGHT)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f)
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (isUpdateAvailable) {
+                    Icons.Rounded.SystemUpdateAlt
+                } else {
+                    Icons.Outlined.NewReleases
+                },
+                contentDescription = null,
+                tint = if (isUpdateAvailable) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(AppSpacing.standard))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (isUpdateAvailable) "Update Available" else "What's New",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.2).sp,
+                    ),
+                )
+                if (version.isNotBlank()) {
+                    Spacer(modifier = Modifier.width(AppSpacing.sm))
+                    Text(
+                        text = "v$version",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            letterSpacing = 0.3.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = if (isUpdateAvailable) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        ),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(AppBorderRadius.sm))
+                            .background(
+                                if (isUpdateAvailable) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = AppOpacity.LIGHT)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)
+                                },
+                            )
+                            .padding(horizontal = AppSpacing.sm, vertical = 2.dp),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = when {
+                    isUpdateAvailable -> "Tap to view changelog & update"
+                    changeCount > 0 -> "$changeCount improvements in this release"
+                    else -> "Tap to view release notes"
+                },
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                ),
+            )
+        }
+        Spacer(modifier = Modifier.width(AppSpacing.sm))
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(22.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = AppOpacity.HALF),
+        )
+    }
+}
+
+@Composable
 fun GithubCtaCard(
     actionsManager: AppActionsManager,
     modifier: Modifier = Modifier,
@@ -459,51 +573,55 @@ fun GithubCtaCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    colors = if (isDark) {
-                        listOf(Color(0xFF1A1A1A), Color(0xFF0E0E0E))
-                    } else {
-                        listOf(Color(0xFFF6F6F6), Color(0xFFECECEC))
-                    },
-                ),
+            .padding(vertical = 24.dp)
+            .softShadow(
+                color = Color.Black.copy(alpha = if (isDark) 0.30f else 0.05f),
+                blurRadius = 16.dp,
+                offsetY = 8.dp,
+                cornerRadius = 24.dp,
             )
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), shape)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), shape)
             .clickable { actionsManager.openUrl("https://github.com/r4khul/unfilter") }
             .padding(20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+                .clip(RoundedCornerShape(16.dp))
+                .background(if (isDark) Color(0xFF161B22) else Color(0xFFF6F8FA))
+                .padding(12.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Code,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp),
+            StackVectorIcon(
+                assetPath = "file:///android_asset/vectors/icon_github.svg",
+                contentDescription = "GitHub",
+                modifier = Modifier.size(24.dp),
+                tint = if (isDark) Color.White else Color.Black,
             )
         }
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Open Source on GitHub",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                text = stringResource(R.string.github_cta_title),
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                ),
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Star the repository, fork, or contribute",
+                text = stringResource(R.string.github_cta_subtitle),
                 style = MaterialTheme.typography.bodySmall.copy(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp,
                 ),
             )
         }
+        Spacer(modifier = Modifier.width(6.dp))
         Icon(
-            imageVector = Icons.Rounded.Star,
+            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(20.dp),
@@ -522,107 +640,351 @@ private fun ReleaseNotesBottomSheet(
     onPlayUpdate: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val isDark = LocalIsDarkTheme.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.background,
+        shape = RoundedCornerShape(0.dp),
+        dragHandle = null,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Rounded.AutoAwesome,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Release Notes",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
+        Column(modifier = Modifier.fillMaxWidth()) {
+            PremiumModalHeader(
+                title = "What's New",
+                icon = Icons.Outlined.NewReleases,
+                onClose = onDismiss,
+            )
             when {
                 isLoading -> {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(32.dp),
+                            .padding(vertical = 48.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator()
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = AppOpacity.HIGH),
+                            )
+                            Spacer(modifier = Modifier.height(AppSpacing.standard))
+                            Text(
+                                text = "Fetching release notes...",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                            )
+                        }
                     }
                 }
                 notes == null -> {
-                    Text(
-                        text = "Unable to load release notes right now.",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedButton(onClick = onRefresh) {
-                        Text(stringResource(R.string.retry_label))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = AppSpacing.xl, vertical = 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "Unable to load release notes right now.",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedButton(onClick = onRefresh) {
+                            Text(stringResource(R.string.retry_label))
+                        }
                     }
                 }
                 else -> {
-                    Text(
-                        text = "Latest: ${notes.latestVersion}",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    )
-                    if (notes.releaseNotes.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = notes.releaseNotes,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                    val versionShort = notes.latestVersion.substringBefore('+')
+                    val updateAvail = isPlayUpdateAvailable || notes.isUpdateAvailable
+                    val greenColor = Color(0xFF4CAF50)
+                    val pillColor = if (updateAvail) MaterialTheme.colorScheme.primary else greenColor
+                    val pillTextColor = if (updateAvail) {
+                        MaterialTheme.colorScheme.primary
+                    } else if (isDark) {
+                        Color(0xFF69F0AE)
+                    } else {
+                        Color(0xFF2E7D32)
                     }
-                    if (notes.features.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("What's New", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                        Spacer(modifier = Modifier.height(6.dp))
-                        notes.features.forEach { feat ->
-                            Text("• $feat", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 2.dp))
-                        }
-                    }
-                    if (notes.fixes.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("Fixes", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                        Spacer(modifier = Modifier.height(6.dp))
-                        notes.fixes.forEach { fix ->
-                            Text("• $fix", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 2.dp))
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(20.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
-                    Spacer(modifier = Modifier.height(16.dp))
-                    if (isPlayUpdateAvailable) {
-                        Button(
-                            onClick = onPlayUpdate,
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(
+                                start = AppSpacing.xl,
+                                end = AppSpacing.xl,
+                                top = AppSpacing.lg,
+                                bottom = AppSpacing.xl + 16.dp,
+                            ),
+                    ) {
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("Update via Play Store")
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (updateAvail) {
+                                        "Version $versionShort is available"
+                                    } else {
+                                        "You're on the latest version"
+                                    },
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = (-0.3).sp,
+                                    ),
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = if (updateAvail) {
+                                        "Update to get the latest improvements"
+                                    } else {
+                                        "v$versionShort — all up to date"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(AppSpacing.md))
+                            Text(
+                                text = if (updateAvail) "UPDATE" else "LATEST",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.2.sp,
+                                    fontSize = 10.sp,
+                                    color = pillTextColor,
+                                ),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(AppBorderRadius.circular))
+                                    .background(pillColor.copy(alpha = AppOpacity.LIGHT))
+                                    .border(
+                                        1.dp,
+                                        pillColor.copy(alpha = AppOpacity.MEDIUM),
+                                        RoundedCornerShape(AppBorderRadius.circular),
+                                    )
+                                    .padding(horizontal = AppSpacing.md, vertical = 5.dp),
+                            )
                         }
-                    } else if (notes.bestDownloadUrl().isNotBlank()) {
-                        OutlinedButton(
-                            onClick = { onDownload(notes.bestDownloadUrl()) },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("View Release Page")
+
+                        if (notes.releaseNotes.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(AppSpacing.lg))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(AppBorderRadius.standard))
+                                    .background(
+                                        if (isDark) {
+                                            Color.White.copy(alpha = AppOpacity.SUBTLE)
+                                        } else {
+                                            Color.Black.copy(alpha = AppOpacity.VERY_SUBTLE)
+                                        },
+                                    )
+                                    .border(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = AppOpacity.LIGHT),
+                                        RoundedCornerShape(AppBorderRadius.standard),
+                                    )
+                                    .padding(AppSpacing.standard),
+                            ) {
+                                Text(
+                                    text = notes.releaseNotes,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = AppOpacity.VERY_HIGH),
+                                        lineHeight = 1.6.em,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 12.sp,
+                                    ),
+                                )
+                            }
+                        }
+
+                        if (notes.features.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(AppSpacing.xxl))
+                            ChangelogSection(
+                                label = "NEW FEATURES",
+                                isFeature = true,
+                                items = notes.features,
+                            )
+                        }
+
+                        if (notes.fixes.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(AppSpacing.xl))
+                            ChangelogSection(
+                                label = "BUG FIXES",
+                                isFeature = false,
+                                items = notes.fixes,
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(AppSpacing.xxl))
+
+                        if (isPlayUpdateAvailable) {
+                            Button(
+                                onClick = onPlayUpdate,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(54.dp),
+                                shape = RoundedCornerShape(AppBorderRadius.standard),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
+                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
+                            ) {
+                                Text(
+                                    text = "Update Now",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.2.sp,
+                                    ),
+                                )
+                            }
+                        } else if (updateAvail && notes.bestDownloadUrl().isNotBlank()) {
+                            Button(
+                                onClick = { onDownload(notes.bestDownloadUrl()) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(54.dp),
+                                shape = RoundedCornerShape(AppBorderRadius.standard),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
+                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
+                            ) {
+                                Text(
+                                    text = "Download Update",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.2.sp,
+                                    ),
+                                )
+                            }
+                            if (notes.releasePageUrl.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(AppSpacing.md))
+                                ReleaseGithubButton(
+                                    label = "View on GitHub",
+                                    onClick = { onDownload(notes.releasePageUrl) },
+                                )
+                            }
+                        } else if (notes.releasePageUrl.isNotBlank() || notes.bestDownloadUrl().isNotBlank()) {
+                            ReleaseGithubButton(
+                                label = "View on GitHub",
+                                onClick = {
+                                    onDownload(notes.releasePageUrl.ifBlank { notes.bestDownloadUrl() })
+                                },
+                            )
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+}
+
+@Composable
+private fun ChangelogSection(
+    label: String,
+    isFeature: Boolean,
+    items: List<String>,
+) {
+    val isDark = LocalIsDarkTheme.current
+    val labelColor = if (isFeature) {
+        MaterialTheme.colorScheme.primary.copy(alpha = AppOpacity.HIGH)
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = AppOpacity.HALF)
+    }
+    val dotColor = if (isFeature) {
+        MaterialTheme.colorScheme.primary
+    } else if (isDark) {
+        Color.White.copy(alpha = 0.54f)
+    } else {
+        Color.Black.copy(alpha = 0.45f)
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = if (isFeature) Icons.Rounded.AutoAwesome else Icons.Outlined.BugReport,
+                contentDescription = null,
+                tint = labelColor,
+                modifier = Modifier.size(14.dp),
+            )
+            Spacer(modifier = Modifier.width(AppSpacing.xs))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.5.sp,
+                    fontSize = 11.sp,
+                    color = labelColor,
+                ),
+            )
+        }
+        Spacer(modifier = Modifier.height(AppSpacing.standard))
+        items.forEach { item ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = AppSpacing.md),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 7.dp)
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(dotColor),
+                )
+                Spacer(modifier = Modifier.width(AppSpacing.md))
+                Text(
+                    text = item,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = AppOpacity.VERY_HIGH),
+                        lineHeight = 1.5.em,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReleaseGithubButton(
+    label: String,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(50.dp),
+        shape = RoundedCornerShape(AppBorderRadius.standard),
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = AppOpacity.MEDIUM_HIGH),
+        ),
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = AppOpacity.VERY_HIGH),
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = AppOpacity.VERY_HIGH),
+                letterSpacing = 0.2.sp,
+            ),
+        )
     }
 }

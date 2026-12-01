@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -32,14 +33,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.Message
-import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Link
@@ -48,7 +49,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SubdirectoryArrowLeft
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -88,6 +89,7 @@ import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.preferences.UserPreferencesRepository
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
+import com.escapebranch.unfilter.core.ui.PremiumModalHeader
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
 import com.escapebranch.unfilter.engine.AppActionsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -306,7 +308,7 @@ fun DeeplinkTesterScreen(
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val topBarClearance = statusTop + 66.dp
+    val topBarClearance = statusTop + 62.dp
 
     val previewUrl = remember(state.scheme, state.host, state.path, state.query, state.fragment) {
         viewModel.buildPreviewUrl(state)
@@ -623,27 +625,31 @@ fun DeeplinkTesterScreen(
             }
 
             item(key = "status_card") {
-                val statusOk = state.didLaunch == true
-                val statusColor = when (state.didLaunch) {
-                    true -> Color(0xFF4CAF50)
-                    false -> MaterialTheme.colorScheme.error
-                    null -> MaterialTheme.colorScheme.primary
+                val statusIcon = when {
+                    state.didLaunch == true -> Icons.Rounded.CheckCircle
+                    state.canLaunch == false || state.didLaunch == false -> Icons.Outlined.ErrorOutline
+                    else -> Icons.Outlined.Info
+                }
+                val statusColor = when {
+                    state.didLaunch == true -> MaterialTheme.colorScheme.primary
+                    state.canLaunch == false || state.didLaunch == false -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .background(MaterialTheme.colorScheme.surface)
-                        .border(1.dp, statusColor.copy(alpha = 0.25f), RoundedCornerShape(18.dp))
+                        .border(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                            RoundedCornerShape(20.dp),
+                        )
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = if (state.didLaunch == false) {
-                            Icons.Rounded.ErrorOutline
-                        } else {
-                            Icons.Rounded.CheckCircleOutline
-                        },
+                        imageVector = statusIcon,
                         contentDescription = null,
                         tint = statusColor,
                     )
@@ -651,7 +657,7 @@ fun DeeplinkTesterScreen(
                     Text(
                         text = state.statusMessage.ifEmpty { initialStatus },
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            color = if (statusOk) statusColor else MaterialTheme.colorScheme.onSurface,
+                            color = statusColor,
                             fontWeight = FontWeight.Medium,
                         ),
                     )
@@ -672,25 +678,30 @@ fun DeeplinkTesterScreen(
                         )
                         .padding(16.dp),
                 ) {
-                    Text(
-                        text = stringResource(R.string.deeplink_parsed_details_title),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
                     if (uri == null) {
                         Text(
                             text = stringResource(R.string.deeplink_parsed_empty),
-                            style = MaterialTheme.typography.bodySmall.copy(
+                            style = MaterialTheme.typography.bodyMedium.copy(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             ),
                         )
                     } else {
-                        ParsedRow("Scheme", uri.scheme.orEmpty())
-                        ParsedRow("Host", uri.host ?: "-")
-                        ParsedRow("Path", uri.path?.ifEmpty { "-" } ?: "-")
-                        ParsedRow("Query", uri.query ?: "-")
-                        ParsedRow("Fragment", uri.fragment ?: "-")
-                        ParsedRow("Can Handle", if (state.canLaunch == true) "Yes" else "No")
+                        Text(
+                            text = stringResource(R.string.deeplink_parsed_details_title),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        ParsedRow(stringResource(R.string.deeplink_label_scheme), uri.scheme.orEmpty())
+                        ParsedRow(stringResource(R.string.deeplink_label_host), uri.host?.takeIf { it.isNotEmpty() } ?: "-")
+                        ParsedRow(stringResource(R.string.deeplink_label_path), uri.path?.takeIf { it.isNotEmpty() } ?: "/")
+                        val queryStr = uri.query
+                        if (!queryStr.isNullOrEmpty()) {
+                            ParsedRow(stringResource(R.string.deeplink_label_query), queryStr)
+                        }
+                        ParsedRow(
+                            stringResource(R.string.deeplink_label_fragment),
+                            uri.fragment?.takeIf { it.isNotEmpty() } ?: "-",
+                        )
                     }
                 }
             }
@@ -724,42 +735,61 @@ private fun DeeplinkComponentField(
     hint: String,
     icon: ImageVector,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
+            modifier = Modifier.width(90.dp),
+            style = MaterialTheme.typography.bodyMedium.copy(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.SemiBold,
             ),
         )
-        Spacer(modifier = Modifier.height(6.dp))
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            placeholder = {
-                Text(
-                    text = hint,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.25f))
+                .border(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                    RoundedCornerShape(10.dp),
+                )
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Box(modifier = Modifier.weight(1f)) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
                     ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.fillMaxWidth(),
                 )
-            },
-            leadingIcon = {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-            shape = RoundedCornerShape(10.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
+            }
+        }
     }
 }
 
@@ -768,26 +798,22 @@ private fun ParsedRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
+            modifier = Modifier.width(110.dp),
             style = MaterialTheme.typography.bodySmall.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
             ),
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.SemiBold,
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -800,28 +826,22 @@ private fun DeeplinkExamplesSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.background,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        dragHandle = null,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Code, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.deeplink_examples_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close")
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
+        Column(modifier = Modifier.fillMaxWidth()) {
+            PremiumModalHeader(
+                title = stringResource(R.string.deeplink_examples_title),
+                icon = Icons.Rounded.Code,
+                onClose = onDismiss,
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+            ) {
 
             ExampleLinkCard(
                 title = stringResource(R.string.deeplink_example_compose_email),
@@ -855,6 +875,7 @@ private fun DeeplinkExamplesSheet(
                 )
             }
             Spacer(modifier = Modifier.height(24.dp))
+            }
         }
     }
 }

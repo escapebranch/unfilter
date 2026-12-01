@@ -29,9 +29,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.rounded.ArrowOutward
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Commit
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.ForkRight
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -53,6 +56,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,9 +65,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
 import com.escapebranch.unfilter.R
+import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.ShimmerBox
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.engine.AppActionsManager
 import com.escapebranch.unfilter.feature.home.data.Contributor
 import com.escapebranch.unfilter.feature.home.data.HomeCommunityRepository
@@ -185,7 +191,7 @@ fun ContributorsScreen(
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val topBarClearance = statusTop + 66.dp
+    val topBarClearance = statusTop + 62.dp
 
     val count = state.items.size
     val ctaSubtitle = when {
@@ -226,14 +232,20 @@ fun ContributorsScreen(
                         )
                         if (state.items.isNotEmpty()) {
                             val top2 = state.items.take(2)
-                            Box(modifier = Modifier.height(56.dp).width(if (top2.size > 1) 84.dp else 56.dp)) {
+                            Box(modifier = Modifier.height(56.dp).width(if (top2.size > 1) 78.dp else 56.dp)) {
                                 top2.forEachIndexed { idx, c ->
                                     AsyncImage(
                                         model = c.avatarUrl,
                                         contentDescription = c.login,
                                         modifier = Modifier
-                                            .offset(x = (idx * 24).dp)
+                                            .offset(x = (idx * 22).dp)
                                             .size(56.dp)
+                                            .softShadow(
+                                                color = Color.Black.copy(alpha = 0.14f),
+                                                blurRadius = 10.dp,
+                                                offsetY = 3.dp,
+                                                isCircle = true,
+                                            )
                                             .clip(CircleShape)
                                             .border(3.dp, MaterialTheme.colorScheme.background, CircleShape)
                                             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
@@ -272,10 +284,16 @@ fun ContributorsScreen(
                     }
                     Spacer(modifier = Modifier.height(18.dp))
 
-                    // Contribute CTA Banner
-                    Row(
+                    // Contribute CTA Banner (2-row Flutter layout)
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .softShadow(
+                                color = Color(0xFF4F46E5).copy(alpha = 0.35f),
+                                blurRadius = 15.dp,
+                                offsetY = 6.dp,
+                                cornerRadius = 20.dp,
+                            )
                             .clip(RoundedCornerShape(20.dp))
                             .background(
                                 Brush.linearGradient(
@@ -284,34 +302,73 @@ fun ContributorsScreen(
                             )
                             .clickable { viewModel.actionsManager.openUrl("https://github.com/r4khul/unfilter") }
                             .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Rounded.Code, contentDescription = null, tint = Color.White)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color.White.copy(alpha = 0.2f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Rounded.Code, contentDescription = null, tint = Color.White)
+                            }
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.contribute_now),
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        color = Color.White,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 16.sp,
+                                    ),
+                                )
+                                Text(
+                                    text = stringResource(R.string.contribute_subtitle),
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = Color.White.copy(alpha = 0.85f),
+                                    ),
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.18f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Rounded.ArrowOutward,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.contribute_now),
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                ),
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Color.White.copy(alpha = 0.16f))
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ForkRight,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp),
                             )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = ctaSubtitle,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    color = Color.White.copy(alpha = 0.85f),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = Color.White,
+                                    fontWeight = FontWeight.SemiBold,
                                 ),
                             )
                         }
-                        Icon(Icons.Rounded.ArrowOutward, contentDescription = null, tint = Color.White)
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                 }
@@ -328,8 +385,8 @@ fun ContributorsScreen(
                         CommunityErrorCard(
                             title = stringResource(R.string.contributors_error_title),
                             subtitle = stringResource(R.string.contributors_error_subtitle),
-                            actionLabel = stringResource(R.string.retry_label),
-                            onAction = viewModel::loadContributors,
+                            actionLabel = stringResource(R.string.view_on_github),
+                            onAction = { viewModel.actionsManager.openUrl("https://github.com/r4khul/unfilter") },
                         )
                     }
                 }
@@ -343,18 +400,26 @@ fun ContributorsScreen(
                 }
                 else -> {
                     items(state.items, key = { it.login }) { contributor ->
+                        val isDark = LocalIsDarkTheme.current
+                        val tileShape = RoundedCornerShape(18.dp)
                         Column(
                             modifier = Modifier
                                 .height(180.dp)
-                                .clip(RoundedCornerShape(18.dp))
+                                .softShadow(
+                                    color = Color.Black.copy(alpha = if (isDark) 0.25f else 0.04f),
+                                    blurRadius = 12.dp,
+                                    offsetY = 4.dp,
+                                    cornerRadius = 18.dp,
+                                )
+                                .clip(tileShape)
                                 .background(MaterialTheme.colorScheme.surface)
                                 .border(
                                     1.dp,
                                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                    RoundedCornerShape(18.dp),
+                                    tileShape,
                                 )
                                 .clickable { viewModel.actionsManager.openUrl(contributor.profileUrl) }
-                                .padding(14.dp),
+                                .padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
@@ -362,7 +427,13 @@ fun ContributorsScreen(
                                 model = contributor.avatarUrl,
                                 contentDescription = contributor.login,
                                 modifier = Modifier
-                                    .size(64.dp)
+                                    .size(72.dp)
+                                    .softShadow(
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                        blurRadius = 12.dp,
+                                        offsetY = 4.dp,
+                                        isCircle = true,
+                                    )
                                     .clip(CircleShape)
                                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                                 contentScale = ContentScale.Crop,
@@ -370,17 +441,36 @@ fun ContributorsScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = contributor.login,
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                ),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "${contributor.contributions} commits",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Commit,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(12.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "${contributor.contributions}",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    ),
+                                )
+                            }
                         }
                     }
                 }
@@ -415,7 +505,7 @@ fun SponsorsScreen(
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val topBarClearance = statusTop + 66.dp
+    val topBarClearance = statusTop + 62.dp
 
     Box(
         modifier = Modifier
@@ -547,50 +637,67 @@ fun SponsorsScreen(
                 }
                 else -> {
                     items(state.items, key = { it.login }) { sponsor ->
+                        val tileShape = RoundedCornerShape(18.dp)
                         Column(
                             modifier = Modifier
                                 .height(206.dp)
-                                .clip(RoundedCornerShape(18.dp))
+                                .softShadow(
+                                    color = Color.Black.copy(alpha = 0.06f),
+                                    blurRadius = 12.dp,
+                                    offsetY = 4.dp,
+                                    cornerRadius = 18.dp,
+                                )
+                                .clip(tileShape)
                                 .background(MaterialTheme.colorScheme.surface)
                                 .border(
                                     1.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                    RoundedCornerShape(18.dp),
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+                                    tileShape,
                                 )
                                 .clickable { viewModel.actionsManager.openUrl(sponsor.profileUrl) }
                                 .padding(14.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.Start,
                         ) {
                             AsyncImage(
                                 model = sponsor.avatarUrl,
                                 contentDescription = sponsor.login,
                                 modifier = Modifier
-                                    .size(72.dp)
-                                    .clip(CircleShape),
+                                    .size(52.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                                 contentScale = ContentScale.Crop,
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.weight(1f))
                             Text(
                                 text = sponsor.name,
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "@${sponsor.login}",
-                                style = MaterialTheme.typography.labelSmall.copy(
+                                style = MaterialTheme.typography.bodySmall.copy(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.common_view_profile),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold,
-                                ),
-                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.common_view_profile),
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                    ),
+                                )
+                            }
                         }
                     }
                 }
@@ -609,17 +716,34 @@ fun SponsorsScreen(
 
 @Composable
 private fun CommunityEmptyCard(title: String, subtitle: String) {
+    val cardShape = RoundedCornerShape(24.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 32.dp),
+            .padding(vertical = 24.dp)
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), cardShape)
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+        Icon(
+            imageVector = Icons.Outlined.People,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            modifier = Modifier.size(48.dp),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            textAlign = TextAlign.Center,
+        )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+            textAlign = TextAlign.Center,
         )
     }
 }

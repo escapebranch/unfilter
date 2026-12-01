@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
@@ -36,16 +37,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.escapebranch.unfilter.R
+import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.ExternalLinkTile
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.engine.AppActionsManager
 
 @Composable
@@ -59,7 +64,7 @@ fun HowItWorksScreen(
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val topBarClearance = statusTop + 66.dp
+    val topBarClearance = statusTop + 62.dp
 
     Box(
         modifier = Modifier
@@ -150,6 +155,9 @@ private fun TimelineStepCard(
     icon: ImageVector,
     isLast: Boolean,
 ) {
+    val isDark = LocalIsDarkTheme.current
+    val cardShape = RoundedCornerShape(20.dp)
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -161,17 +169,23 @@ private fun TimelineStepCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
-                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), RoundedCornerShape(14.dp)),
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .border(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant,
+                        CircleShape,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
+                Text(
+                    text = step,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 10.sp,
+                    ),
                 )
             }
             if (!isLast) {
@@ -179,8 +193,8 @@ private fun TimelineStepCard(
                     modifier = Modifier
                         .width(2.dp)
                         .weight(1f)
-                        .padding(vertical = 6.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+                        .padding(vertical = 8.dp)
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)),
                 )
             }
         }
@@ -188,31 +202,38 @@ private fun TimelineStepCard(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(bottom = if (isLast) 0.dp else 20.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .padding(bottom = if (isLast) 0.dp else 32.dp)
+                .softShadow(
+                    color = Color.Black.copy(alpha = if (isDark) 0.20f else 0.03f),
+                    blurRadius = 10.dp,
+                    offsetY = 4.dp,
+                    cornerRadius = 20.dp,
+                )
+                .clip(cardShape)
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-                .padding(18.dp),
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f), cardShape)
+                .padding(20.dp),
         ) {
-            Text(
-                text = "STEP $step",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.5.sp,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                ),
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.weight(1f),
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 20.sp,
+                    lineHeight = 1.5.em,
                 ),
             )
         }
