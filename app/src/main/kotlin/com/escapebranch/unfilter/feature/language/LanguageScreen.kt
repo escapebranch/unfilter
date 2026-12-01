@@ -2,6 +2,8 @@ package com.escapebranch.unfilter.feature.language
 
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -126,11 +130,15 @@ fun LanguageScreen(
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val savedLocale by viewModel.currentLocaleCode.collectAsStateWithLifecycle()
     val systemLocale = LocalConfiguration.current.locales.get(0)?.language ?: "en"
-    val currentCode = savedLocale ?: systemLocale
+    val normalizedSystemLocale = if (systemLocale == "in") "id" else systemLocale
+    val supportedCodes = remember { SUPPORTED_LANGUAGES.map { it.code }.toSet() }
+    val resolvedFallback = if (normalizedSystemLocale in supportedCodes) normalizedSystemLocale else "en"
+    val currentCode = savedLocale ?: resolvedFallback
     val isDark = LocalIsDarkTheme.current
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -141,7 +149,8 @@ fun LanguageScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 8.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+                    .height(56.dp)
+                    .padding(start = 4.dp, end = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
@@ -193,14 +202,17 @@ fun LanguageScreen(
                         )
                     }
                     if (query.isNotEmpty()) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Clear",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clickable { viewModel.setSearchQuery("") },
-                        )
+                        IconButton(
+                            onClick = { viewModel.setSearchQuery("") },
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Clear",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -229,7 +241,7 @@ fun LanguageScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 22.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     item {
@@ -239,7 +251,7 @@ fun LanguageScreen(
                             } else {
                                 stringResource(R.string.search_results_section)
                             },
-                            modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 6.dp),
+                            modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 10.dp),
                             style = MaterialTheme.typography.labelMedium.copy(
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold,
@@ -278,7 +290,22 @@ private fun LanguageTile(
         } else {
             MaterialTheme.colorScheme.surface
         },
+        animationSpec = tween(durationMillis = 200),
         label = "lang_bg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.1f)
+        },
+        animationSpec = tween(durationMillis = 200),
+        label = "lang_border_color",
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (isSelected) 1.5.dp else 1.dp,
+        animationSpec = tween(durationMillis = 200),
+        label = "lang_border_width",
     )
 
     Row(
@@ -287,12 +314,8 @@ private fun LanguageTile(
             .clip(RoundedCornerShape(14.dp))
             .background(bgColor)
             .border(
-                width = if (isSelected) 1.5.dp else 1.dp,
-                color = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
-                },
+                width = borderWidth,
+                color = borderColor,
                 shape = RoundedCornerShape(14.dp),
             )
             .clickable(onClick = onClick)
@@ -307,7 +330,7 @@ private fun LanguageTile(
                     if (isSelected) {
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                     } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.4f)
                     },
                 ),
             contentAlignment = Alignment.Center,
@@ -364,7 +387,7 @@ private fun TranslationChip(progress: Int, isSelected: Boolean) {
     val color = when {
         progress >= 100 -> Color(0xFF4CAF50)
         progress >= 75 -> Color(0xFFFF9800)
-        else -> Color(0xFFE53935)
+        else -> Color(0xFFF44336)
     }
     Box(
         modifier = Modifier
@@ -379,10 +402,12 @@ private fun TranslationChip(progress: Int, isSelected: Boolean) {
     ) {
         Text(
             text = "$progress% translated",
-            color = color,
-            fontSize = 9.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.2.sp,
+            style = MaterialTheme.typography.labelSmall.copy(
+                color = color,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.2.sp,
+            ),
         )
     }
 }

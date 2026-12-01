@@ -3,7 +3,6 @@ package com.escapebranch.unfilter.feature.onboarding
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -50,30 +51,34 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.escapebranch.unfilter.R
+import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.PremiumSnackbar
 import com.escapebranch.unfilter.core.ui.StackVectorIcon
@@ -96,8 +101,32 @@ fun OnboardingScreen(
         viewModel.refreshPermissions()
     }
 
+    val floatingAnimProgress = remember { List(4) { Animatable(0f) } }
+    val floatingFadeProgress = remember { List(4) { Animatable(0f) } }
+    LaunchedEffect(Unit) {
+        val delays = listOf(300L, 390L, 450L, 510L)
+        delays.forEachIndexed { index, delayMs ->
+            launch {
+                delay(delayMs)
+                launch {
+                    floatingAnimProgress[index].animateTo(
+                        1f,
+                        tween(durationMillis = 300, easing = AppMotion.EaseOut),
+                    )
+                }
+                launch {
+                    floatingFadeProgress[index].animateTo(
+                        1f,
+                        tween(durationMillis = 240, easing = AppMotion.EaseOut),
+                    )
+                }
+            }
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState) { data ->
                 PremiumSnackbar(data = data, isError = true)
@@ -110,7 +139,10 @@ fun OnboardingScreen(
                 .padding(innerPadding),
         ) {
             if (pagerState.currentPage == 0) {
-                FloatingTechIcons()
+                FloatingTechIcons(
+                    slideProgress = floatingAnimProgress.map { it.value },
+                    fadeProgress = floatingFadeProgress.map { it.value },
+                )
             }
 
             Column(
@@ -207,6 +239,7 @@ fun OnboardingScreen(
                                 } else {
                                     MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
                                 },
+                                animationSpec = tween(durationMillis = 300, easing = AppMotion.EaseOut),
                                 label = "dot_color",
                             )
                             Box(
@@ -224,7 +257,13 @@ fun OnboardingScreen(
                         onClick = {
                             if (pagerState.currentPage < 2) {
                                 scope.launch {
-                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                    pagerState.animateScrollToPage(
+                                        page = pagerState.currentPage + 1,
+                                        animationSpec = tween(
+                                            durationMillis = 500,
+                                            easing = AppMotion.EaseOutCubic,
+                                        ),
+                                    )
                                 }
                             } else {
                                 if (!isUsageGranted) {
@@ -258,43 +297,67 @@ fun OnboardingScreen(
 
                     Spacer(modifier = Modifier.height(20.dp))
 
+                    val underlineColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        Text(
-                            text = stringResource(R.string.privacy_policy_title),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                textDecoration = TextDecoration.Underline,
-                            ),
+                        Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable {
                                     viewModel.actionsManager.openUrl("https://unfilter-web.vercel.app/privacy")
                                 }
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
+                        ) {
+                            Text(
+                                text = stringResource(R.string.privacy_policy_title),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                ),
+                                modifier = Modifier.drawBehind {
+                                    val y = size.height - 1.dp.toPx()
+                                    drawLine(
+                                        color = underlineColor,
+                                        start = Offset(0f, y),
+                                        end = Offset(size.width, y),
+                                        strokeWidth = 1.dp.toPx(),
+                                    )
+                                },
+                            )
+                        }
                         Text(
                             text = "·",
+                            modifier = Modifier.padding(horizontal = 4.dp),
                             style = MaterialTheme.typography.labelMedium.copy(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                                 fontWeight = FontWeight.SemiBold,
                             ),
                         )
-                        Text(
-                            text = stringResource(R.string.privacy_terms_and_conditions_title),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                                textDecoration = TextDecoration.Underline,
-                            ),
+                        Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable {
                                     viewModel.actionsManager.openUrl("https://unfilter-web.vercel.app/terms")
                                 }
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
+                        ) {
+                            Text(
+                                text = stringResource(R.string.privacy_terms_and_conditions_title),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                ),
+                                modifier = Modifier.drawBehind {
+                                    val y = size.height - 1.dp.toPx()
+                                    drawLine(
+                                        color = underlineColor,
+                                        start = Offset(0f, y),
+                                        end = Offset(size.width, y),
+                                        strokeWidth = 1.dp.toPx(),
+                                    )
+                                },
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -310,9 +373,15 @@ private fun OnboardingPageContent(
     visual: @Composable () -> Unit,
     extraContent: (@Composable () -> Unit)? = null,
 ) {
+    val contentFade = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        contentFade.animateTo(1f, tween(durationMillis = 400, easing = AppMotion.EaseOut))
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .alpha(contentFade.value)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -326,7 +395,7 @@ private fun OnboardingPageContent(
             style = MaterialTheme.typography.displaySmall.copy(
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = (-0.5).sp,
-                lineHeight = 40.sp,
+                lineHeight = 1.1.em,
                 color = MaterialTheme.colorScheme.onSurface,
             ),
             textAlign = TextAlign.Center,
@@ -336,7 +405,7 @@ private fun OnboardingPageContent(
             text = description,
             style = MaterialTheme.typography.bodyLarge.copy(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                lineHeight = 24.sp,
+                lineHeight = 1.5.em,
                 fontSize = 16.sp,
             ),
             textAlign = TextAlign.Center,
@@ -350,14 +419,18 @@ private fun OnboardingPageContent(
 }
 
 @Composable
-private fun FloatingTechIcons() {
+private fun FloatingTechIcons(
+    slideProgress: List<Float>,
+    fadeProgress: List<Float>,
+) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val heightDp = maxHeight
         FloatingIconItem(
             assetPath = "file:///android_asset/vectors/icon_flutter.svg",
             size = 52.dp,
             rotation = -15f,
-            delayMs = 300,
+            slideProgress = slideProgress[0],
+            fadeProgress = fadeProgress[0],
             fromLeft = true,
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -367,7 +440,8 @@ private fun FloatingTechIcons() {
             assetPath = "file:///android_asset/vectors/icon_android.svg",
             size = 40.dp,
             rotation = 12f,
-            delayMs = 450,
+            slideProgress = slideProgress[1],
+            fadeProgress = fadeProgress[1],
             fromLeft = true,
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -377,7 +451,8 @@ private fun FloatingTechIcons() {
             assetPath = "file:///android_asset/vectors/icon_kotlin.svg",
             size = 28.dp,
             rotation = 20f,
-            delayMs = 550,
+            slideProgress = slideProgress[2],
+            fadeProgress = fadeProgress[2],
             fromLeft = false,
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -387,7 +462,8 @@ private fun FloatingTechIcons() {
             assetPath = "file:///android_asset/vectors/icon_reactnative.svg",
             size = 36.dp,
             rotation = -8f,
-            delayMs = 650,
+            slideProgress = slideProgress[3],
+            fadeProgress = fadeProgress[3],
             fromLeft = false,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -401,22 +477,19 @@ private fun FloatingIconItem(
     assetPath: String,
     size: Dp,
     rotation: Float,
-    delayMs: Int,
+    slideProgress: Float,
+    fadeProgress: Float,
     fromLeft: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        delay(delayMs.toLong())
-        progress.animateTo(1f, tween(durationMillis = 450))
-    }
-
-    val slideX = ((1f - progress.value) * (if (fromLeft) -40f else 40f)).roundToInt()
+    val density = LocalDensity.current
+    val initialDistancePx = with(density) { (size * 0.5f).toPx() }
+    val slideX = ((1f - slideProgress) * (if (fromLeft) -initialDistancePx else initialDistancePx)).roundToInt()
 
     Box(
         modifier = modifier
             .offset { IntOffset(slideX, 0) }
-            .alpha(progress.value * 0.35f)
+            .alpha(fadeProgress * 0.35f)
             .rotate(rotation),
     ) {
         StackVectorIcon(
@@ -473,7 +546,7 @@ private fun HighlightChip(text: String, icon: ImageVector) {
 
 @Composable
 private fun FeatureHighlightsList() {
-    Column(horizontalAlignment = Alignment.Start) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         FeatureItem(Icons.Outlined.Analytics, "Storage Analysis")
         FeatureItem(Icons.Rounded.Memory, "Tech Stack Detection")
         FeatureItem(Icons.Outlined.MonitorHeart, "System Monitoring")
@@ -511,8 +584,14 @@ fun PermissionCard(
     icon: ImageVector,
     isGranted: Boolean,
     onClick: () -> Unit,
+    isLoading: Boolean = false,
 ) {
     val shape = RoundedCornerShape(16.dp)
+    val pillBg by animateColorAsState(
+        targetValue = if (isGranted) Color.Transparent else MaterialTheme.colorScheme.primary,
+        animationSpec = tween(durationMillis = 200, easing = AppMotion.EaseOut),
+        label = "perm_pill_bg",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -523,7 +602,7 @@ fun PermissionCard(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
                 shape = shape,
             )
-            .clickable(enabled = !isGranted, onClick = onClick)
+            .clickable(enabled = !isGranted && !isLoading, onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -551,34 +630,42 @@ fun PermissionCard(
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(100.dp))
-                .background(if (isGranted) Color.Transparent else MaterialTheme.colorScheme.primary)
-                .then(
-                    if (isGranted) {
-                        Modifier.border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
-                            shape = RoundedCornerShape(100.dp),
-                        )
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-        ) {
-            Text(
-                text = if (isGranted) "Granted" else "Allow",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isGranted) {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    } else {
-                        MaterialTheme.colorScheme.onPrimary
-                    },
-                ),
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.primary,
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(100.dp))
+                    .background(pillBg)
+                    .then(
+                        if (isGranted) {
+                            Modifier.border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
+                                shape = RoundedCornerShape(100.dp),
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = if (isGranted) "Granted" else "Allow",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isGranted) {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        } else {
+                            MaterialTheme.colorScheme.onPrimary
+                        },
+                    ),
+                )
+            }
         }
     }
 }

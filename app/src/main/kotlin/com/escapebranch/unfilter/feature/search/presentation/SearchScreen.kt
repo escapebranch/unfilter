@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +25,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -42,7 +43,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,6 +53,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,11 +63,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.theme.AppColors
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
+import com.escapebranch.unfilter.core.ui.PremiumModalHeader
 import com.escapebranch.unfilter.core.ui.StackVectorIcon
+import kotlinx.coroutines.delay
 import com.escapebranch.unfilter.engine.AppCategory
 import com.escapebranch.unfilter.engine.AppIconLoader
 import com.escapebranch.unfilter.engine.DeviceApp
@@ -144,7 +149,7 @@ fun TechStackFilterButton(
         modifier = modifier
             .size(50.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
             .border(1.dp, AppColors.DarkTextSecondary, RoundedCornerShape(16.dp))
             .clickable { showSheet = true }
             .padding(12.dp),
@@ -159,48 +164,27 @@ fun TechStackFilterButton(
 
     if (showSheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val density = LocalDensity.current
+        val maxHeightDp = with(density) { (LocalWindowInfo.current.containerSize.height * 0.85f).toDp() }
         ModalBottomSheet(
             onDismissRequest = { showSheet = false },
             sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.background,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            shape = RoundedCornerShape(0.dp),
             dragHandle = null,
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 580.dp),
+                    .heightIn(max = maxHeightDp),
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.FilterAlt,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = "Filter by Tech",
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    )
-                    IconButton(onClick = { showSheet = false }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close")
-                    }
-                }
+                PremiumModalHeader(
+                    title = "Filter by Tech",
+                    icon = Icons.Rounded.FilterAlt,
+                    onClose = { showSheet = false },
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(4),
@@ -213,13 +197,14 @@ fun TechStackFilterButton(
                             (selectedStack == null && stack.name == TechStacks.ALL)
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
                             modifier = Modifier
+                                .aspectRatio(0.70f)
                                 .clip(RoundedCornerShape(14.dp))
                                 .clickable {
                                     onSelectStack(if (stack.name == TechStacks.ALL) null else stack.name)
                                     showSheet = false
-                                }
-                                .padding(4.dp),
+                                },
                         ) {
                             Box(
                                 modifier = Modifier
@@ -227,7 +212,7 @@ fun TechStackFilterButton(
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(
                                         if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                        else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
                                     )
                                     .border(
                                         width = 2.dp,
@@ -285,8 +270,19 @@ fun SearchScreen(
         focusRequester.requestFocus()
     }
 
+    var showCountBadge by remember { mutableStateOf(true) }
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress) {
+            showCountBadge = false
+        } else {
+            delay(400)
+            showCountBadge = true
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -298,7 +294,8 @@ fun SearchScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 8.dp, end = 20.dp, top = 8.dp),
+                        .height(56.dp)
+                        .padding(start = 4.dp, end = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onBack) {
@@ -345,14 +342,17 @@ fun SearchScreen(
                             )
                         }
                         if (query.isNotEmpty()) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Clear",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clickable { viewModel.clearQuery() },
-                            )
+                            IconButton(
+                                onClick = { viewModel.clearQuery() },
+                                modifier = Modifier.size(32.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Clear",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.width(12.dp))
@@ -362,7 +362,7 @@ fun SearchScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 CategorySlider(
                     selectedCategory = category,
                     onSelectCategory = viewModel::setCategory,
@@ -396,7 +396,7 @@ fun SearchScreen(
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         items(apps, key = { it.packageName }) { app ->
@@ -412,7 +412,7 @@ fun SearchScreen(
 
             AppCountOverlayBadge(
                 count = apps.size,
-                isVisible = !listState.isScrollInProgress,
+                isVisible = showCountBadge,
                 modifier = Modifier.align(Alignment.CenterStart),
             )
         }
