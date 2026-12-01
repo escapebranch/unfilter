@@ -1,29 +1,27 @@
 package com.escapebranch.unfilter.core.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.escapebranch.unfilter.core.ui.UnfilterTopBar
 import com.escapebranch.unfilter.feature.analytics.presentation.storage.StorageInsightsScreen
 import com.escapebranch.unfilter.feature.analytics.presentation.usage.AnalyticsScreen
 import com.escapebranch.unfilter.feature.apps.presentation.details.AppDetailsScreen
 import com.escapebranch.unfilter.feature.home.presentation.HomeScreen
+import com.escapebranch.unfilter.feature.info.AboutScreen
+import com.escapebranch.unfilter.feature.info.ContributorsScreen
+import com.escapebranch.unfilter.feature.info.DeeplinkTesterScreen
+import com.escapebranch.unfilter.feature.info.HowItWorksScreen
+import com.escapebranch.unfilter.feature.info.PrivacyScreen
+import com.escapebranch.unfilter.feature.info.SponsorsScreen
+import com.escapebranch.unfilter.feature.info.ViewLogsScreen
 import com.escapebranch.unfilter.feature.language.LanguageScreen
 import com.escapebranch.unfilter.feature.onboarding.OnboardingScreen
 import com.escapebranch.unfilter.feature.scan.ScanScreen
 import com.escapebranch.unfilter.feature.search.presentation.SearchScreen
+import com.escapebranch.unfilter.feature.sensors.SensorDetailScreen
+import com.escapebranch.unfilter.feature.sensors.SensorDiagnosticsScreen
 import com.escapebranch.unfilter.feature.taskmanager.presentation.TaskManagerScreen
 
 @Composable
@@ -126,52 +124,58 @@ fun UnfilterNavHost(
             )
         }
         composable<AppRoute.SensorDiagnostics> {
-            PlaceholderFeatureScreen("Sensor Diagnostics", onBack = { navController.popBackStack() })
+            SensorDiagnosticsScreen(
+                onBack = { navController.popBackStack() },
+                onSensorClick = { sensor ->
+                    navController.navigate(
+                        AppRoute.SensorDetail(
+                            sensorType = sensor.type,
+                            sensorName = sensor.name,
+                        ),
+                    )
+                },
+            )
         }
-        composable<AppRoute.SensorDetail> { backStackEntry ->
-            val route = backStackEntry.toRoute<AppRoute.SensorDetail>()
-            PlaceholderFeatureScreen(route.sensorName, onBack = { navController.popBackStack() })
+        composable<AppRoute.SensorDetail> {
+            SensorDetailScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<AppRoute.DeeplinkTester> {
-            PlaceholderFeatureScreen("Deep Link Tester", onBack = { navController.popBackStack() })
+            DeeplinkTesterScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<AppRoute.Privacy> {
-            PlaceholderFeatureScreen("Privacy Policy", onBack = { navController.popBackStack() })
+            PrivacyScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<AppRoute.About> {
-            PlaceholderFeatureScreen("About", onBack = { navController.popBackStack() })
+            AboutScreen(
+                onBack = { navController.popBackStack() },
+                onNavigateToHowItWorks = { navController.navigate(AppRoute.HowItWorks) },
+            )
         }
         composable<AppRoute.HowItWorks> {
-            PlaceholderFeatureScreen("How it works", onBack = { navController.popBackStack() })
+            HowItWorksScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<AppRoute.Contributors> {
-            PlaceholderFeatureScreen("Contributors", onBack = { navController.popBackStack() })
+            ContributorsScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<AppRoute.Sponsors> {
-            PlaceholderFeatureScreen("Sponsors", onBack = { navController.popBackStack() })
+            SponsorsScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<AppRoute.Logs> {
-            PlaceholderFeatureScreen("App Logs", onBack = { navController.popBackStack() })
-        }
-    }
-}
-
-@Composable
-private fun PlaceholderFeatureScreen(
-    title: String,
-    onBack: () -> Unit,
-) {
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .safeDrawingPadding(),
-        ) {
-            UnfilterTopBar(title = title, onBack = onBack)
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
-            }
+            ViewLogsScreen(
+                onBack = { navController.popBackStack() },
+            )
         }
     }
 }
