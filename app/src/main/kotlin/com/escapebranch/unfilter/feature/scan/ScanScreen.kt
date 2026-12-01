@@ -60,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -96,7 +97,7 @@ fun ScanScreen(
     val scope = rememberCoroutineScope()
     var errorDialogReport by remember { mutableStateOf<String?>(null) }
 
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val retryLabel = stringResource(R.string.retry_label)
     val scanFailedMsg = stringResource(R.string.scan_failed_retry)
     var snackbarIsError by remember { mutableStateOf(true) }
@@ -122,7 +123,7 @@ fun ScanScreen(
                 } else {
                     snackbarIsError = true
                     val msg = if (ev.message.isNotBlank()) {
-                        context.getString(R.string.scan_error, ev.message)
+                        resources.getString(R.string.scan_error, ev.message)
                     } else {
                         scanFailedMsg
                     }
