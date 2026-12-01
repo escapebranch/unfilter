@@ -17,7 +17,7 @@ android {
     defaultConfig {
         applicationId = "com.escapebranch.unfilter"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 19
         versionName = "1.7.0"
 
@@ -75,6 +75,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
@@ -88,7 +89,7 @@ android {
 
     packaging {
         jniLibs {
-            useLegacyPackaging = true
+            useLegacyPackaging = false
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -124,6 +125,8 @@ dependencies {
 
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.graphics.path)
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
