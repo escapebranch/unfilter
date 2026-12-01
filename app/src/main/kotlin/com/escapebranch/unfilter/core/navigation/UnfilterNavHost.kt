@@ -16,6 +16,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.escapebranch.unfilter.core.ui.UnfilterTopBar
+import com.escapebranch.unfilter.feature.analytics.presentation.storage.StorageInsightsScreen
+import com.escapebranch.unfilter.feature.analytics.presentation.usage.AnalyticsScreen
 import com.escapebranch.unfilter.feature.apps.presentation.details.AppDetailsScreen
 import com.escapebranch.unfilter.feature.home.presentation.HomeScreen
 import com.escapebranch.unfilter.feature.language.LanguageScreen
@@ -103,10 +105,17 @@ fun UnfilterNavHost(
             )
         }
         composable<AppRoute.Analytics> {
-            PlaceholderFeatureScreen("Usage Statistics", onBack = { navController.popBackStack() })
+            AnalyticsScreen(
+                onBack = { navController.popBackStack() },
+                onNavigateToScan = { navController.navigate(AppRoute.Scan) },
+                onAppClick = { pkg, name -> navController.navigate(AppRoute.AppDetails(pkg, name)) },
+            )
         }
         composable<AppRoute.StorageInsights> {
-            PlaceholderFeatureScreen("Storage Insights", onBack = { navController.popBackStack() })
+            StorageInsightsScreen(
+                onBack = { navController.popBackStack() },
+                onAppClick = { pkg, name -> navController.navigate(AppRoute.AppDetails(pkg, name)) },
+            )
         }
         composable<AppRoute.TaskManager> {
             PlaceholderFeatureScreen("Task Manager", onBack = { navController.popBackStack() })
