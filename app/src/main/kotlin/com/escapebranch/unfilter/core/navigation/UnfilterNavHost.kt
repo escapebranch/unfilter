@@ -24,6 +24,7 @@ import com.escapebranch.unfilter.feature.language.LanguageScreen
 import com.escapebranch.unfilter.feature.onboarding.OnboardingScreen
 import com.escapebranch.unfilter.feature.scan.ScanScreen
 import com.escapebranch.unfilter.feature.search.presentation.SearchScreen
+import com.escapebranch.unfilter.feature.taskmanager.presentation.TaskManagerScreen
 
 @Composable
 fun UnfilterNavHost(
@@ -118,7 +119,11 @@ fun UnfilterNavHost(
             )
         }
         composable<AppRoute.TaskManager> {
-            PlaceholderFeatureScreen("Task Manager", onBack = { navController.popBackStack() })
+            TaskManagerScreen(
+                onBack = { navController.popBackStack() },
+                onNavigateToScan = { navController.navigate(AppRoute.Scan) },
+                onAppClick = { pkg, name -> navController.navigate(AppRoute.AppDetails(pkg, name)) },
+            )
         }
         composable<AppRoute.SensorDiagnostics> {
             PlaceholderFeatureScreen("Sensor Diagnostics", onBack = { navController.popBackStack() })
