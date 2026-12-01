@@ -1,6 +1,7 @@
 package com.escapebranch.unfilter.feature.apps.presentation.details
 
 import android.app.Activity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,7 +27,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccessTime
@@ -54,7 +57,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,7 +64,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -73,11 +74,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.escapebranch.unfilter.R
+import com.escapebranch.unfilter.core.theme.AppDetailsTokens
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.AppIconImage
 import com.escapebranch.unfilter.core.ui.DetailItem
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
+import com.escapebranch.unfilter.core.ui.PremiumModalHeader
 import com.escapebranch.unfilter.core.ui.PremiumSnackbar
 import com.escapebranch.unfilter.core.ui.SectionContainer
 import com.escapebranch.unfilter.core.ui.SectionHeader
@@ -85,6 +89,7 @@ import com.escapebranch.unfilter.core.ui.ShimmerBox
 import com.escapebranch.unfilter.core.ui.StackVectorIcon
 import com.escapebranch.unfilter.core.ui.StatDivider
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.core.util.AndroidUtils
 import com.escapebranch.unfilter.core.util.Formatters
 import com.escapebranch.unfilter.core.util.StackUtils
@@ -169,8 +174,8 @@ fun AppDetailsScreen(
                         contentPadding = PaddingValues(
                             start = 20.dp,
                             end = 20.dp,
-                            top = statusTop + 72.dp,
-                            bottom = navBottom + 48.dp,
+                            top = statusTop + 82.dp,
+                            bottom = navBottom + 40.dp,
                         ),
                         verticalArrangement = Arrangement.spacedBy(32.dp),
                     ) {
@@ -184,11 +189,15 @@ fun AppDetailsScreen(
                         }
 
                         if (isInitialLoading) {
-                            items(4) {
-                                ShimmerBox(
-                                    modifier = Modifier.fillMaxWidth().height(80.dp),
-                                    cornerRadius = 16.dp,
-                                )
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    repeat(4) {
+                                        ShimmerBox(
+                                            modifier = Modifier.fillMaxWidth().height(80.dp),
+                                            cornerRadius = 16.dp,
+                                        )
+                                    }
+                                }
                             }
                         } else {
                             item { AppStatsRow(app = targetApp) }
@@ -268,18 +277,30 @@ fun AppDetailsScreen(
                         Row(
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
-                                .padding(top = statusTop + 96.dp)
-                                .shadow(6.dp, RoundedCornerShape(24.dp))
+                                .padding(top = statusTop + 100.dp)
+                                .softShadow(
+                                    color = Color.Black.copy(alpha = 0.10f),
+                                    blurRadius = 10.dp,
+                                    offsetY = 2.dp,
+                                    cornerRadius = 24.dp,
+                                )
                                 .clip(RoundedCornerShape(24.dp))
-                                .background(MaterialTheme.colorScheme.surface)
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.95f))
                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
                                 text = stringResource(R.string.loading_app_details),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
                             )
                         }
                     }
@@ -358,7 +379,7 @@ fun AppDetailsScreen(
                                 Text(
                                     text = perm,
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontSize = 11.sp,
+                                        fontSize = 10.sp,
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                                     ),
                                 )
@@ -412,16 +433,23 @@ private fun AppHeaderCard(
     ) {
         Box(
             modifier = Modifier
-                .size(100.dp)
-                .shadow(10.dp, RoundedCornerShape(24.dp))
+                .size(AppDetailsTokens.appIconSize)
+                .softShadow(
+                    color = Color.Black.copy(alpha = 0.10f),
+                    blurRadius = 20.dp,
+                    offsetY = 10.dp,
+                    cornerRadius = 24.dp,
+                )
                 .clip(RoundedCornerShape(24.dp))
                 .background(MaterialTheme.colorScheme.surface),
         ) {
             AppIconImage(
                 packageName = app.packageName,
                 iconLoader = iconLoader,
-                size = 100.dp,
+                size = AppDetailsTokens.appIconSize,
                 cornerRadius = 24.dp,
+                fallbackInitial = app.appName,
+                fallbackColor = stackColor,
             )
         }
         Spacer(modifier = Modifier.height(24.dp))
@@ -452,7 +480,7 @@ private fun AppHeaderCard(
             modifier = Modifier
                 .clip(RoundedCornerShape(24.dp))
                 .background(stackColor.copy(alpha = 0.05f))
-                .border(0.8.dp, stackColor.copy(alpha = 0.25f), RoundedCornerShape(24.dp))
+                .border(0.8.dp, stackColor.copy(alpha = 0.20f), RoundedCornerShape(24.dp))
                 .clickable(onClick = onStackClick)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -460,7 +488,7 @@ private fun AppHeaderCard(
             StackVectorIcon(
                 assetPath = StackUtils.getStackAssetPath(app.stack),
                 contentDescription = displayName,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(AppDetailsTokens.techStackIconSize),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
@@ -475,8 +503,8 @@ private fun AppHeaderCard(
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f))
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.20f), RoundedCornerShape(24.dp))
                 .clickable(onClick = onShareClick)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -538,7 +566,7 @@ private fun StatItem(label: String, value: String, modifier: Modifier = Modifier
             style = MaterialTheme.typography.labelSmall.copy(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                 fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
+                fontSize = 10.sp,
                 letterSpacing = 1.sp,
             ),
             textAlign = TextAlign.Center,
@@ -559,7 +587,7 @@ private fun ActivitySection(
     app: DeviceApp,
     usageHistory: UsageHistoryUiState,
 ) {
-    val totalUsageStr = Formatters.formatDurationMs(app.totalTimeInForeground)
+    val totalUsageStr = Formatters.formatDurationMinutes(app.totalTimeInForeground)
     val daysSinceInstall = ((System.currentTimeMillis() - app.firstInstallTime) / (24L * 60L * 60L * 1000L))
         .toInt()
         .coerceAtLeast(0)
@@ -579,7 +607,7 @@ private fun ActivitySection(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f))
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -613,13 +641,15 @@ private fun ActivitySection(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 ),
             )
+            Spacer(modifier = Modifier.height(20.dp))
+        } else {
+            Spacer(modifier = Modifier.height(16.dp))
         }
-        Spacer(modifier = Modifier.height(16.dp))
 
         when (usageHistory) {
             UsageHistoryUiState.Loading -> SectionContainer {
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(150.dp),
+                    modifier = Modifier.fillMaxWidth().height(AppDetailsTokens.loadingHeight),
                     contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator()
@@ -627,7 +657,7 @@ private fun ActivitySection(
             }
             is UsageHistoryUiState.Error -> SectionContainer {
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(120.dp),
+                    modifier = Modifier.fillMaxWidth().height(AppDetailsTokens.smallContainerHeight),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(stringResource(R.string.activity_unable_to_load), style = MaterialTheme.typography.bodySmall)
@@ -637,9 +667,9 @@ private fun ActivitySection(
                 val hasGranular = usageHistory.points.any { it.usageMillis >= 1000L }
                 val hasTotal = app.totalTimeInForeground > 0L
                 val height = when {
-                    hasGranular -> 320.dp
-                    hasTotal -> 160.dp
-                    else -> 200.dp
+                    hasGranular -> AppDetailsTokens.fullChartHeight
+                    hasTotal -> AppDetailsTokens.totalUsageOnlyHeight
+                    else -> AppDetailsTokens.emptyStateHeight
                 }
                 SectionContainer {
                     Box(modifier = Modifier.fillMaxWidth().height(height)) {
@@ -654,13 +684,14 @@ private fun ActivitySection(
                                     imageVector = Icons.Rounded.Insights,
                                     contentDescription = null,
                                     modifier = Modifier.size(32.dp),
-                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.30f),
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
                                     text = stringResource(R.string.activity_no_chart_data),
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                        fontWeight = FontWeight.Medium,
                                     ),
                                     textAlign = TextAlign.Center,
                                 )
@@ -674,7 +705,7 @@ private fun ActivitySection(
                                     imageVector = Icons.Rounded.BarChart,
                                     contentDescription = null,
                                     modifier = Modifier.size(48.dp),
-                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f),
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Text(
@@ -713,7 +744,7 @@ private fun AppInfoSection(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), RoundedCornerShape(24.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.20f), RoundedCornerShape(24.dp))
                 .padding(horizontal = 20.dp, vertical = 10.dp),
         ) {
             DetailItem(stringResource(R.string.package_label), app.packageName, showDivider = true, onCopied = onCopied)
@@ -736,7 +767,7 @@ private fun DeepInsightsSection(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), RoundedCornerShape(24.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.20f), RoundedCornerShape(24.dp))
                 .padding(20.dp),
         ) {
             if (app.installerStore != "Unknown") {
@@ -810,7 +841,7 @@ private fun DeepInsightsSection(
                 onCopied = onCopied,
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(24.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ComponentCountBox(stringResource(R.string.activities_label), app.activitiesCount, Modifier.weight(1f))
                 ComponentCountBox(stringResource(R.string.services_label), app.servicesCount, Modifier.weight(1f))
@@ -828,8 +859,8 @@ private fun DeepInsightsSection(
 private fun ComponentCountBox(label: String, count: Int, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.30f))
             .padding(vertical = 16.dp, horizontal = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -866,7 +897,7 @@ private fun NativeLibsSection(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), RoundedCornerShape(24.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.20f), RoundedCornerShape(24.dp))
                     .padding(20.dp),
             ) {
                 libs.take(5).forEach { lib ->
@@ -889,12 +920,18 @@ private fun NativeLibsSection(
                         )
                     }
                 }
+                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = onViewMore,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)),
+                    contentPadding = PaddingValues(vertical = 12.dp),
                 ) {
-                    Text(stringResource(R.string.view_more_label, libs.size - 5))
+                    Text(
+                        text = stringResource(R.string.view_more_label, libs.size - 5),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
         } else {
@@ -905,9 +942,9 @@ private fun NativeLibsSection(
                 libs.forEach { lib ->
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(if (isDark) Color(0xFF2C2C2E) else Color(0xFFF5F5F5))
-                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -920,7 +957,12 @@ private fun NativeLibsSection(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = lib,
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.80f),
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -958,7 +1000,7 @@ private fun DeveloperSection(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), RoundedCornerShape(24.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.20f), RoundedCornerShape(24.dp))
                 .padding(20.dp),
         ) {
             val visible = if (packages.size > 6) packages.take(5) else packages
@@ -981,12 +1023,18 @@ private fun DeveloperSection(
                 }
             }
             if (packages.size > 6) {
+                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = onViewMore,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)),
+                    contentPadding = PaddingValues(vertical = 12.dp),
                 ) {
-                    Text(stringResource(R.string.view_more_label, packages.size - 5))
+                    Text(
+                        text = stringResource(R.string.view_more_label, packages.size - 5),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
         }
@@ -1006,7 +1054,7 @@ private fun PermissionsSection(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f), RoundedCornerShape(24.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.20f), RoundedCornerShape(24.dp))
                 .padding(20.dp),
         ) {
             permissions.take(5).forEach { perm ->
@@ -1030,13 +1078,18 @@ private fun PermissionsSection(
                 }
             }
             if (permissions.size > 5) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = onViewMore,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)),
+                    contentPadding = PaddingValues(vertical = 12.dp),
                 ) {
-                    Text(stringResource(R.string.view_more_label, permissions.size - 5))
+                    Text(
+                        text = stringResource(R.string.view_more_label, permissions.size - 5),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
         }
@@ -1059,9 +1112,24 @@ private fun FrameworkInfoSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(0.dp),
+        dragHandle = null,
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(40.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)),
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1095,8 +1163,12 @@ private fun FrameworkInfoSheet(
                     Icon(Icons.Rounded.Close, contentDescription = "Close", modifier = Modifier.size(20.dp))
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-            Column(modifier = Modifier.padding(20.dp)) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+            ) {
                 Text(
                     text = stringResource(R.string.about_framework, info.name),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -1140,31 +1212,15 @@ private fun <T> ModalListSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(0.dp),
+        dragHandle = null,
     ) {
         Column(modifier = Modifier.fillMaxWidth().heightIn(max = 580.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                        .clickable(onClick = onDismiss)
-                        .padding(8.dp),
-                ) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close", modifier = Modifier.size(20.dp))
-                }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+            PremiumModalHeader(
+                title = title,
+                icon = icon,
+                onClose = onDismiss,
+            )
             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(items) { item ->
                     rowContent(item)

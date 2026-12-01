@@ -10,12 +10,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,15 +58,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -72,13 +76,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.escapebranch.unfilter.R
+import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.AppIconImage
 import com.escapebranch.unfilter.core.ui.StackVectorIcon
+import com.escapebranch.unfilter.core.ui.softShadow
+import kotlin.math.roundToInt
 import com.escapebranch.unfilter.core.util.Formatters
 import com.escapebranch.unfilter.core.util.StackUtils
 import com.escapebranch.unfilter.engine.AppActionsManager
@@ -127,13 +136,14 @@ fun SharePreviewSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
+        scrimColor = Color.Black.copy(alpha = 0.70f),
         shape = RoundedCornerShape(0.dp),
         dragHandle = null,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.88f),
+                .fillMaxHeight(0.85f),
         ) {
             // Header
             Column(
@@ -178,13 +188,19 @@ fun SharePreviewSheet(
                         ),
                     )
                     // Poster Dark/Light toggle
+                    val toggleBg by animateColorAsState(
+                        targetValue = if (config.posterDarkMode) {
+                            Color.White.copy(alpha = 0.10f)
+                        } else {
+                            Color.Black.copy(alpha = 0.05f)
+                        },
+                        animationSpec = tween(durationMillis = 250, easing = AppMotion.EaseOutCubic),
+                        label = "poster_theme_toggle",
+                    )
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                if (config.posterDarkMode) Color.White.copy(alpha = 0.1f)
-                                else Color.Black.copy(alpha = 0.05f),
-                            )
+                            .background(toggleBg)
                             .border(
                                 1.dp,
                                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
@@ -217,9 +233,11 @@ fun SharePreviewSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(36.dp)
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 OptionChip(
                     label = stringResource(R.string.option_version),
@@ -284,51 +302,104 @@ fun SharePreviewSheet(
             }
 
             // Poster preview container
+            val density = LocalDensity.current
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
-                    .shadow(16.dp, RoundedCornerShape(20.dp))
+                    .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp)
+                    .softShadow(
+                        color = Color.Black.copy(alpha = if (isDark) 0.40f else 0.15f),
+                        blurRadius = 30.dp,
+                        offsetY = 10.dp,
+                        cornerRadius = 20.dp,
+                    )
                     .clip(RoundedCornerShape(20.dp))
                     .verticalScroll(rememberScrollState()),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .drawWithContent {
-                            posterGraphicsLayer.record {
-                                this@drawWithContent.drawContent()
-                            }
-                            drawLayer(posterGraphicsLayer)
-                        },
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    CustomizableSharePoster(
-                        app = app,
-                        config = config,
-                        iconLoader = iconLoader,
-                    )
+                    val posterWidthPx = with(density) { 400.dp.toPx() }
+                    val availableWidthPx = constraints.maxWidth.toFloat()
+                    val scale = (availableWidthPx / posterWidthPx).coerceAtMost(1f)
+                    Layout(
+                        content = {
+                            Box(
+                                modifier = Modifier
+                                    .width(400.dp)
+                                    .drawWithContent {
+                                        posterGraphicsLayer.record {
+                                            this@drawWithContent.drawContent()
+                                        }
+                                        drawLayer(posterGraphicsLayer)
+                                    },
+                            ) {
+                                CustomizableSharePoster(
+                                    app = app,
+                                    config = config,
+                                    iconLoader = iconLoader,
+                                )
+                            }
+                        },
+                    ) { measurables, _ ->
+                        val placeable = measurables.first().measure(
+                            Constraints(
+                                minWidth = posterWidthPx.roundToInt(),
+                                maxWidth = posterWidthPx.roundToInt(),
+                            ),
+                        )
+                        val scaledWidth = (placeable.width * scale).roundToInt()
+                        val scaledHeight = (placeable.height * scale).roundToInt()
+                        layout(scaledWidth, scaledHeight) {
+                            placeable.placeRelativeWithLayer(0, 0) {
+                                scaleX = scale
+                                scaleY = scale
+                                transformOrigin = TransformOrigin(0f, 0f)
+                            }
+                        }
+                    }
                 }
             }
 
             // Share button
+            val btnBrush = if (isSharing) {
+                null
+            } else {
+                Brush.linearGradient(
+                    if (isDark) listOf(Color(0xFFFFFFFF), Color(0xFFE8E8E8))
+                    else listOf(Color(0xFF1A1A1A), Color(0xFF000000)),
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
+                    .navigationBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            if (isSharing) {
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                            } else if (isDark) {
-                                Color.White
+                        .then(
+                            if (!isSharing) {
+                                Modifier.softShadow(
+                                    color = (if (isDark) Color.White else Color.Black).copy(alpha = 0.10f),
+                                    blurRadius = 16.dp,
+                                    offsetY = 6.dp,
+                                    cornerRadius = 16.dp,
+                                )
                             } else {
-                                Color.Black
+                                Modifier
+                            },
+                        )
+                        .clip(RoundedCornerShape(16.dp))
+                        .then(
+                            if (btnBrush != null) {
+                                Modifier.background(btnBrush)
+                            } else {
+                                Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                             },
                         )
                         .clickable(enabled = !isSharing) {
@@ -408,7 +479,12 @@ private fun OptionChip(
         animationSpec = tween(200),
         label = "chip_border",
     )
-    val fgColor = if (enabled) {
+    val iconColor = if (enabled) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.50f)
+    }
+    val textColor = if (enabled) {
         MaterialTheme.colorScheme.primary
     } else {
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -424,14 +500,14 @@ private fun OptionChip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (enabled) {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = fgColor, modifier = Modifier.size(14.dp))
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = iconColor, modifier = Modifier.size(14.dp))
             Spacer(modifier = Modifier.width(4.dp))
         }
-        Icon(icon, contentDescription = null, tint = fgColor, modifier = Modifier.size(14.dp))
+        Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(14.dp))
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = label,
-            color = fgColor,
+            color = textColor,
             fontSize = 12.sp,
             fontWeight = if (enabled) FontWeight.SemiBold else FontWeight.Medium,
         )
@@ -454,7 +530,7 @@ private fun CustomizableSharePoster(
     val cardBorder = if (dark) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.08f)
     val insightBg = if (dark) Color.White.copy(alpha = 0.03f) else Color.Black.copy(alpha = 0.02f)
 
-    val usageString = Formatters.formatDurationMs(app.totalTimeInForeground)
+    val usageString = Formatters.formatDurationMinutes(app.totalTimeInForeground)
     val daysSinceInstall = ((System.currentTimeMillis() - app.firstInstallTime) / (24L * 60L * 60L * 1000L))
         .coerceAtLeast(0L)
 
@@ -482,7 +558,7 @@ private fun CustomizableSharePoster(
         modifier = Modifier
             .fillMaxWidth()
             .background(Brush.linearGradient(listOf(bgStart, bgEnd)))
-            .padding(28.dp),
+            .padding(32.dp),
     ) {
         // Header
         Row(
@@ -533,7 +609,7 @@ private fun CustomizableSharePoster(
             }
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
         // Hero card
         Row(
@@ -542,7 +618,7 @@ private fun CustomizableSharePoster(
                 .clip(RoundedCornerShape(24.dp))
                 .background(cardBg)
                 .border(1.dp, cardBorder, RoundedCornerShape(24.dp))
-                .padding(22.dp),
+                .padding(24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AppIconImage(
@@ -550,6 +626,8 @@ private fun CustomizableSharePoster(
                 iconLoader = iconLoader,
                 size = 64.dp,
                 cornerRadius = 16.dp,
+                fallbackInitial = app.appName,
+                fallbackColor = stackColor,
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -557,6 +635,7 @@ private fun CustomizableSharePoster(
                     text = app.appName,
                     color = textPrimary,
                     fontSize = 20.sp,
+                    lineHeight = 1.2.em,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -588,7 +667,7 @@ private fun CustomizableSharePoster(
         }
 
         if (config.showVersion || config.showSdk || config.showUsage || config.showInstallDate) {
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(24.dp))
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (config.showVersion || config.showSdk) {
                     Row(
@@ -601,7 +680,7 @@ private fun CustomizableSharePoster(
                         if (config.showSdk) {
                             PosterStatCard(
                                 "SDK",
-                                "${app.minSdkVersion} -> ${app.targetSdkVersion}",
+                                "${app.minSdkVersion} → ${app.targetSdkVersion}",
                                 cardBg,
                                 cardBorder,
                                 textPrimary,
@@ -620,7 +699,7 @@ private fun CustomizableSharePoster(
                             PosterStatCard("USAGE", usageString, cardBg, cardBorder, textPrimary, textSecondary, Modifier.weight(1f))
                         }
                         if (config.showInstallDate) {
-                            PosterStatCard("INSTALLED", "${daysSinceInstall}d ago", cardBg, cardBorder, textPrimary, textSecondary, Modifier.weight(1f))
+                            PosterStatCard("INSTALLED", "$daysSinceInstall days ago", cardBg, cardBorder, textPrimary, textSecondary, Modifier.weight(1f))
                         }
                     }
                 }
@@ -628,7 +707,7 @@ private fun CustomizableSharePoster(
         }
 
         if (insightItems.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(24.dp))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -662,7 +741,7 @@ private fun CustomizableSharePoster(
             }
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -676,7 +755,7 @@ private fun CustomizableSharePoster(
                 color = textTertiary,
                 fontSize = 13.sp,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "Detection based on primary libraries · Apps may use hybrid frameworks",
                 color = textSecondary.copy(alpha = 0.6f),
@@ -703,7 +782,7 @@ private fun PosterStatCard(
             .clip(RoundedCornerShape(12.dp))
             .background(bg)
             .border(1.dp, border, RoundedCornerShape(12.dp))
-            .padding(vertical = 14.dp, horizontal = 12.dp),
+            .padding(vertical = 16.dp, horizontal = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -717,7 +796,7 @@ private fun PosterStatCard(
         Text(
             text = value,
             color = textPrimary,
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -756,6 +835,6 @@ private fun formatPosterInstaller(raw: String): String = when {
     raw.contains("huawei") -> "AppGallery"
     raw.contains("oppo") -> "OPPO Store"
     raw.contains("vivo") -> "Vivo Store"
-    raw.contains("packageinstaller") || raw.contains("shell") -> "Sideloaded"
+    raw.contains("packageinstaller") || raw.contains("shell") -> "Manual Install"
     else -> raw.take(18)
 }

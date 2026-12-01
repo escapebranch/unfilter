@@ -1,5 +1,8 @@
 package com.escapebranch.unfilter.feature.apps.presentation.details
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.escapebranch.unfilter.R
+import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.engine.AppUsagePoint
 import java.time.Instant
 import java.time.ZoneId
@@ -119,6 +124,15 @@ fun UsageChart(
     val surfaceColor = MaterialTheme.colorScheme.surface
     val outlineColor = MaterialTheme.colorScheme.outline
 
+    val transitionProgress = remember { Animatable(1f) }
+    LaunchedEffect(selectedRange, chartPoints) {
+        transitionProgress.snapTo(0f)
+        transitionProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 300, easing = AppMotion.EaseOutCubic),
+        )
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
@@ -129,7 +143,7 @@ fun UsageChart(
                 ),
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.padding(bottom = 4.dp)) {
+            Column(modifier = Modifier.padding(bottom = 6.dp)) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall.copy(
@@ -147,7 +161,7 @@ fun UsageChart(
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Box(
             modifier = Modifier
@@ -178,14 +192,25 @@ fun UsageChart(
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val n = chartPoints.size
-                if (n < 2) return@Canvas
+                if (n == 0) return@Canvas
                 val w = size.width
                 val h = size.height
-                val stepX = w / (n - 1).coerceAtLeast(1)
+                val anim = transitionProgress.value
+                val baseLineY = h - 6f
 
-                val points = chartPoints.mapIndexed { i, p ->
-                    val yRatio = ((p.usageMillis / 60_000f) / maxMinutes).coerceIn(0f, 1f)
-                    Offset(x = i * stepX, y = h - (yRatio * (h - 12f)) - 6f)
+                val points = if (n == 1) {
+                    val yRatio = ((chartPoints[0].usageMillis / 60_000f) / maxMinutes).coerceIn(0f, 1f)
+                    val targetY = h - (yRatio * (h - 12f)) - 6f
+                    val y = baseLineY + (targetY - baseLineY) * anim
+                    listOf(Offset(0f, y), Offset(w, y))
+                } else {
+                    val stepX = w / (n - 1).coerceAtLeast(1)
+                    chartPoints.mapIndexed { i, p ->
+                        val yRatio = ((p.usageMillis / 60_000f) / maxMinutes).coerceIn(0f, 1f)
+                        val targetY = h - (yRatio * (h - 12f)) - 6f
+                        val y = baseLineY + (targetY - baseLineY) * anim
+                        Offset(x = i * stepX, y = y)
+                    }
                 }
 
                 val linePath = Path().apply {
@@ -209,7 +234,7 @@ fun UsageChart(
                     path = fillPath,
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            primaryColor.copy(alpha = 0.38f),
+                            primaryColor.copy(alpha = 0.40f),
                             primaryColor.copy(alpha = 0.0f),
                         ),
                     ),
@@ -222,24 +247,26 @@ fun UsageChart(
                 )
 
                 val idx = touchedIndex
-                if (idx != null && idx in points.indices) {
-                    val pt = points[idx]
-                    drawLine(
-                        color = outlineColor.copy(alpha = 0.35f),
-                        start = Offset(pt.x, 0f),
-                        end = Offset(pt.x, h),
-                        strokeWidth = 1.dp.toPx(),
-                    )
-                    drawCircle(
-                        color = primaryColor,
-                        radius = 7.dp.toPx(),
-                        center = pt,
-                    )
-                    drawCircle(
-                        color = surfaceColor,
-                        radius = 4.dp.toPx(),
-                        center = pt,
-                    )
+                if (idx != null) {
+                    val pt = if (n == 1) Offset(w / 2f, points.first().y) else points.getOrNull(idx)
+                    if (pt != null) {
+                        drawLine(
+                            color = outlineColor.copy(alpha = 0.20f),
+                            start = Offset(pt.x, 0f),
+                            end = Offset(pt.x, h),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                        drawCircle(
+                            color = primaryColor,
+                            radius = 7.5.dp.toPx(),
+                            center = pt,
+                        )
+                        drawCircle(
+                            color = surfaceColor,
+                            radius = 4.5.dp.toPx(),
+                            center = pt,
+                        )
+                    }
                 }
             }
         }
@@ -252,23 +279,30 @@ fun UsageChart(
         ) {
             TIME_RANGES.forEach { range ->
                 val selected = range == selectedRange
+                val pillBg by animateColorAsState(
+                    targetValue = if (selected) primaryColor.copy(alpha = 0.1f) else Color.Transparent,
+                    animationSpec = tween(durationMillis = 200),
+                    label = "range_bg",
+                )
+                val pillBorder by animateColorAsState(
+                    targetValue = if (selected) primaryColor.copy(alpha = 0.20f) else Color.Transparent,
+                    animationSpec = tween(durationMillis = 200),
+                    label = "range_border",
+                )
+                val pillText by animateColorAsState(
+                    targetValue = if (selected) {
+                        primaryColor
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    },
+                    animationSpec = tween(durationMillis = 200),
+                    label = "range_text",
+                )
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (selected) primaryColor.copy(alpha = 0.1f) else Color.Transparent,
-                        )
-                        .then(
-                            if (selected) {
-                                Modifier.border(
-                                    1.dp,
-                                    primaryColor.copy(alpha = 0.25f),
-                                    RoundedCornerShape(12.dp),
-                                )
-                            } else {
-                                Modifier
-                            },
-                        )
+                        .background(pillBg)
+                        .border(1.dp, pillBorder, RoundedCornerShape(12.dp))
                         .clickable {
                             selectedRange = range
                             touchedIndex = null
@@ -278,13 +312,10 @@ fun UsageChart(
                 ) {
                     Text(
                         text = range,
-                        style = MaterialTheme.typography.labelMedium.copy(
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (selected) {
-                                primaryColor
-                            } else {
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-                            },
+                            color = pillText,
                         ),
                     )
                 }
