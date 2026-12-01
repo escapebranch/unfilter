@@ -71,6 +71,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -81,11 +82,13 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.theme.AppThemeMode
+import com.escapebranch.unfilter.core.theme.HomeDimensions
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.theme.LocalThemeSwitchHandler
 import com.escapebranch.unfilter.core.ui.SectionHeader
 import com.escapebranch.unfilter.core.ui.SectionHeaderStyle
 import com.escapebranch.unfilter.core.ui.StackVectorIcon
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.engine.AppActionsManager
 import com.escapebranch.unfilter.feature.home.data.Contributor
 
@@ -114,11 +117,23 @@ fun AppDrawerContent(
     onNavigateContributors: () -> Unit,
     onReportIssue: () -> Unit,
 ) {
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val drawerWidth = if (screenWidth > HomeDimensions.drawerWidthWide) {
+        HomeDimensions.drawerWidthWide
+    } else {
+        screenWidth * HomeDimensions.DRAWER_WIDTH_FACTOR
+    }
+
     Column(
         modifier = Modifier
             .fillMaxHeight()
-            .width(340.dp)
-            .clip(RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp))
+            .width(drawerWidth)
+            .clip(
+                RoundedCornerShape(
+                    topStart = HomeDimensions.drawerCornerRadius,
+                    bottomStart = HomeDimensions.drawerCornerRadius,
+                ),
+            )
             .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding(),
     ) {
@@ -152,7 +167,7 @@ fun AppDrawerContent(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.3f)),
             ) {
                 Icon(Icons.Rounded.Close, contentDescription = "Close")
             }
@@ -184,7 +199,7 @@ fun AppDrawerContent(
                 },
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(32.dp))
             SectionHeader(
                 title = stringResource(R.string.drawer_insights),
                 style = SectionHeaderStyle.DRAWER,
@@ -218,7 +233,7 @@ fun AppDrawerContent(
                 },
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(24.dp))
             SectionHeader(
                 title = stringResource(R.string.drawer_tools),
                 style = SectionHeaderStyle.DRAWER,
@@ -244,7 +259,7 @@ fun AppDrawerContent(
                 },
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(24.dp))
             SectionHeader(
                 title = stringResource(R.string.drawer_information),
                 style = SectionHeaderStyle.DRAWER,
@@ -275,14 +290,14 @@ fun AppDrawerContent(
                 },
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.3f))
                     .border(
                         width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
                         shape = RoundedCornerShape(16.dp),
                     )
                     .clickable {
@@ -316,7 +331,7 @@ fun AppDrawerContent(
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(32.dp))
             SectionHeader(
                 title = stringResource(R.string.drawer_community),
                 style = SectionHeaderStyle.DRAWER,
@@ -369,12 +384,12 @@ private fun DrawerThemeSwitcher(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(46.dp)
+            .height(HomeDimensions.themeSwitcherHeight)
             .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.3f))
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
                 shape = RoundedCornerShape(24.dp),
             )
             .padding(4.dp),
@@ -391,6 +406,12 @@ private fun DrawerThemeSwitcher(
                 .offset(x = indicatorOffset)
                 .width(segmentWidth)
                 .fillMaxHeight()
+                .softShadow(
+                    color = Color.Black.copy(alpha = 0.08f),
+                    blurRadius = 4.dp,
+                    offsetY = 2.dp,
+                    cornerRadius = 20.dp,
+                )
                 .clip(RoundedCornerShape(20.dp))
                 .background(MaterialTheme.colorScheme.surface),
         )
@@ -446,17 +467,24 @@ private fun DrawerNavTile(
     subtitle: String?,
     icon: ImageVector,
     sashText: String? = null,
+    showBadge: Boolean = false,
     onClick: () -> Unit,
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp)
+            .softShadow(
+                color = Color.Black.copy(alpha = 0.01f),
+                blurRadius = 10.dp,
+                offsetY = 4.dp,
+                cornerRadius = 20.dp,
+            )
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surface)
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                 shape = RoundedCornerShape(20.dp),
             )
             .clickable(onClick = onClick),
@@ -465,18 +493,31 @@ private fun DrawerNavTile(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                    .padding(6.dp),
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(22.dp),
-                )
+            Box {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.4f))
+                        .padding(6.dp),
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                if (showBadge) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 2.dp, y = (-2).dp)
+                            .size(HomeDimensions.badgeSize)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.error)
+                            .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -535,14 +576,21 @@ private fun DrawerOpenSourceCard(
     stars: Int?,
     onClick: () -> Unit,
 ) {
+    val isDark = LocalIsDarkTheme.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .softShadow(
+                color = Color.Black.copy(alpha = if (isDark) 0.3f else 0.05f),
+                blurRadius = 10.dp,
+                offsetY = 4.dp,
+                cornerRadius = 20.dp,
+            )
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surface)
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                 shape = RoundedCornerShape(20.dp),
             )
             .clickable(onClick = onClick)
@@ -552,7 +600,7 @@ private fun DrawerOpenSourceCard(
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.3f))
                 .padding(8.dp),
         ) {
             StackVectorIcon(
@@ -579,10 +627,10 @@ private fun DrawerOpenSourceCard(
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f))
                 .border(
                     width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
                     shape = RoundedCornerShape(12.dp),
                 )
                 .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -604,14 +652,29 @@ private fun DrawerOpenSourceCard(
 
 @Composable
 private fun DrawerRateAppCard(onClick: () -> Unit) {
+    val isDark = LocalIsDarkTheme.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                if (!isDark) {
+                    Modifier.softShadow(
+                        color = Color.Black.copy(alpha = 0.03f),
+                        blurRadius = 10.dp,
+                        offsetY = 4.dp,
+                        cornerRadius = 16.dp,
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .background(
+                if (isDark) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerLowest,
+            )
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
                 shape = RoundedCornerShape(16.dp),
             )
             .clickable(onClick = onClick)
@@ -620,6 +683,12 @@ private fun DrawerRateAppCard(onClick: () -> Unit) {
     ) {
         Box(
             modifier = Modifier
+                .softShadow(
+                    color = Color(0xFFFFA000).copy(alpha = 0.4f),
+                    blurRadius = 8.dp,
+                    offsetY = 3.dp,
+                    cornerRadius = 12.dp,
+                )
                 .clip(RoundedCornerShape(12.dp))
                 .background(Brush.linearGradient(listOf(Color(0xFFFFD700), Color(0xFFFFA000))))
                 .padding(10.dp),
@@ -652,14 +721,29 @@ private fun DrawerSponsorCard(
     onViewSponsors: () -> Unit,
     onOpenAuthorProfile: () -> Unit,
 ) {
+    val isDark = LocalIsDarkTheme.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                if (!isDark) {
+                    Modifier.softShadow(
+                        color = Color.Black.copy(alpha = 0.03f),
+                        blurRadius = 10.dp,
+                        offsetY = 4.dp,
+                        cornerRadius = 16.dp,
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .background(
+                if (isDark) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerLowest,
+            )
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
                 shape = RoundedCornerShape(16.dp),
             )
             .clickable(onClick = onViewSponsors)
@@ -668,6 +752,12 @@ private fun DrawerSponsorCard(
     ) {
         Box(
             modifier = Modifier
+                .softShadow(
+                    color = Color(0xFFDB61A2).copy(alpha = 0.4f),
+                    blurRadius = 8.dp,
+                    offsetY = 3.dp,
+                    cornerRadius = 12.dp,
+                )
                 .clip(RoundedCornerShape(12.dp))
                 .background(Brush.linearGradient(listOf(Color(0xFFEC6CB9), Color(0xFFDB61A2))))
                 .padding(10.dp),
@@ -740,14 +830,29 @@ private fun DrawerContributorsCard(
         else -> "${external.size} external contributor${if (external.size == 1) "" else "s"}"
     }
 
+    val isDark = LocalIsDarkTheme.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                if (!isDark) {
+                    Modifier.softShadow(
+                        color = Color.Black.copy(alpha = 0.03f),
+                        blurRadius = 10.dp,
+                        offsetY = 4.dp,
+                        cornerRadius = 16.dp,
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .background(
+                if (isDark) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerLowest,
+            )
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
                 shape = RoundedCornerShape(16.dp),
             )
             .clickable(onClick = onClick)
@@ -756,6 +861,12 @@ private fun DrawerContributorsCard(
     ) {
         Box(
             modifier = Modifier
+                .softShadow(
+                    color = Color(0xFF4F46E5).copy(alpha = 0.4f),
+                    blurRadius = 8.dp,
+                    offsetY = 3.dp,
+                    cornerRadius = 12.dp,
+                )
                 .clip(RoundedCornerShape(12.dp))
                 .background(Brush.linearGradient(listOf(Color(0xFF6366F1), Color(0xFF4F46E5))))
                 .padding(10.dp),

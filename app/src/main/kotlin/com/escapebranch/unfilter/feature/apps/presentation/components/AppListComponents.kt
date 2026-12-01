@@ -2,10 +2,13 @@ package com.escapebranch.unfilter.feature.apps.presentation.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -24,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTimeFilled
@@ -49,9 +51,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
@@ -62,10 +68,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.theme.AppBorderRadius
+import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.AppIconImage
 import com.escapebranch.unfilter.core.ui.ShimmerBox
 import com.escapebranch.unfilter.core.ui.StackVectorIcon
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.core.util.Formatters
 import com.escapebranch.unfilter.core.util.StackUtils
 import com.escapebranch.unfilter.engine.AppCategory
@@ -82,6 +90,11 @@ fun AppCard(
     val isDark = LocalIsDarkTheme.current
     val stackColor = StackUtils.getStackColor(app.stack, isDark)
     val cardShape = RoundedCornerShape(AppBorderRadius.standard)
+    val chevronShadowColor = if (isDark) {
+        Color.Black.copy(alpha = 0.6f)
+    } else {
+        Color(0xFF9E9E9E).copy(alpha = 0.2f)
+    }
 
     Box(
         modifier = modifier
@@ -94,14 +107,16 @@ fun AppCard(
                 shape = cardShape,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             AppIconImage(
                 packageName = app.packageName,
                 iconLoader = iconLoader,
-                size = 42.dp,
-                cornerRadius = 12.dp,
+                size = 40.dp,
+                isCircular = true,
+                fallbackInitial = app.appName,
+                fallbackColor = stackColor,
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -123,7 +138,7 @@ fun AppCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = Formatters.formatDurationMs(app.totalTimeInForeground),
+                            text = Formatters.formatDurationMinutes(app.totalTimeInForeground),
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                         )
                     }
@@ -174,11 +189,17 @@ fun AppCard(
                     Box(
                         modifier = Modifier
                             .size(32.dp)
+                            .softShadow(
+                                color = chevronShadowColor,
+                                blurRadius = 10.dp,
+                                offsetY = 4.dp,
+                                cornerRadius = 10.dp,
+                            )
                             .clip(RoundedCornerShape(10.dp))
                             .background(MaterialTheme.colorScheme.surface)
                             .border(
                                 width = 1.dp,
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f),
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
                                 shape = RoundedCornerShape(10.dp),
                             ),
                         contentAlignment = Alignment.Center,
@@ -209,10 +230,10 @@ fun AppCardSkeleton(modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
                 shape = cardShape,
             )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        ShimmerBox(modifier = Modifier.size(42.dp), cornerRadius = 12.dp)
+        ShimmerBox(modifier = Modifier.size(40.dp), cornerRadius = 20.dp)
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             ShimmerBox(modifier = Modifier.fillMaxWidth(0.55f).height(16.dp), cornerRadius = 4.dp)
@@ -271,11 +292,20 @@ private fun CategoryChip(
     val radius = if (isCompact) 12.dp else 16.dp
     val hPad = if (isCompact) 12.dp else 16.dp
     val vPad = if (isCompact) 8.dp else 10.dp
-    val bgColor = when {
+
+    val targetBg = when {
         isSelected -> MaterialTheme.colorScheme.primary
         isDark -> MaterialTheme.colorScheme.surface
         else -> Color(0xFFF5F5F5)
     }
+    val targetBorder = if (isSelected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
+    }
+    val bgColor by animateColorAsState(targetBg, animationSpec = tween(200), label = "chip_bg")
+    val borderColor by animateColorAsState(targetBorder, animationSpec = tween(200), label = "chip_border")
+
     val fgColor = if (isSelected) {
         MaterialTheme.colorScheme.onPrimary
     } else {
@@ -288,11 +318,7 @@ private fun CategoryChip(
             .background(bgColor)
             .border(
                 width = 1.dp,
-                color = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-                },
+                color = borderColor,
                 shape = RoundedCornerShape(radius),
             )
             .clickable(onClick = onClick)
@@ -338,27 +364,53 @@ fun AppCountOverlayBadge(
 ) {
     val isDark = LocalIsDarkTheme.current
     val shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp)
+    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
+    val bgColor = if (isDark) Color.Black.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.85f)
 
     AnimatedVisibility(
         visible = isVisible,
         modifier = modifier,
-        enter = slideInHorizontally(initialOffsetX = { -it }, animationSpec = tween(350)) + fadeIn(tween(280)),
-        exit = slideOutHorizontally(targetOffsetX = { -it }, animationSpec = tween(250)) + fadeOut(tween(200)),
+        enter = slideInHorizontally(
+            initialOffsetX = { -it },
+            animationSpec = tween(500, easing = AppMotion.EaseOutQuart),
+        ) + fadeIn(tween(400, delayMillis = 100, easing = AppMotion.EaseOut)),
+        exit = slideOutHorizontally(
+            targetOffsetX = { -it },
+            animationSpec = tween(500, easing = AppMotion.EaseInQuad),
+        ) + fadeOut(tween(250)),
     ) {
         Column(
             modifier = Modifier
-                .shadow(4.dp, shape)
+                .softShadow(
+                    color = Color.Black.copy(alpha = 0.1f),
+                    blurRadius = 10.dp,
+                    offsetX = 2.dp,
+                    offsetY = 4.dp,
+                    cornerRadius = 12.dp,
+                )
                 .clip(shape)
-                .background(
-                    if (isDark) Color.Black.copy(alpha = 0.78f)
-                    else Color.White.copy(alpha = 0.88f),
-                )
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.14f),
-                    shape = shape,
-                )
-                .padding(vertical = 14.dp, horizontal = 8.dp),
+                .background(bgColor)
+                .drawBehind {
+                    val r = 12.dp.toPx()
+                    val strokePx = 1.dp.toPx()
+                    val half = strokePx / 2f
+                    val path = Path().apply {
+                        moveTo(0f, half)
+                        lineTo(size.width - r, half)
+                        arcTo(Rect(size.width - 2f * r, half, size.width - half, 2f * r), -90f, 90f, false)
+                        lineTo(size.width - half, size.height - r)
+                        arcTo(
+                            Rect(size.width - 2f * r, size.height - 2f * r, size.width - half, size.height - half),
+                            0f,
+                            90f,
+                            false,
+                        )
+                        lineTo(0f, size.height - half)
+                    }
+                    drawPath(path = path, color = borderColor, style = Stroke(width = strokePx))
+                }
+                .animateContentSize(tween(300, easing = AppMotion.EaseOutExpo))
+                .padding(vertical = 16.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(
@@ -367,21 +419,24 @@ fun AppCountOverlayBadge(
                 modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.primary,
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.verticalLayout(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AnimatedContent(
                     targetState = count,
-                    transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(200)) },
+                    transitionSpec = {
+                        (fadeIn(tween(300)) + scaleIn(initialScale = 0.85f, animationSpec = tween(300)))
+                            .togetherWith(fadeOut(tween(300)) + scaleOut(targetScale = 0.85f, animationSpec = tween(300)))
+                    },
                     label = "app_count_badge",
                 ) { value ->
                     Text(
                         text = "$value",
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
+                            fontSize = 16.sp,
                             fontFeatureSettings = "tnum",
                         ),
                     )

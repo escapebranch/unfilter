@@ -3,6 +3,7 @@ package com.escapebranch.unfilter.core.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.BlurMaskFilter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -38,7 +39,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.ArrowOutward
-import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
@@ -47,6 +49,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,11 +59,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -73,13 +81,147 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.escapebranch.unfilter.core.theme.AppBorderRadius
-import com.escapebranch.unfilter.core.theme.AppColors
 import com.escapebranch.unfilter.core.theme.AppDurations
 import com.escapebranch.unfilter.core.theme.AppOpacity
+import com.escapebranch.unfilter.core.theme.AppShimmerColors
 import com.escapebranch.unfilter.core.theme.AppSpacing
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.engine.AppActionsManager
 import com.escapebranch.unfilter.engine.AppIconLoader
+
+/**
+ * Draws a Flutter-equivalent BoxShadow beneath a composable without the harsh grey
+ * edge artifacts of Material elevation shadows.
+ */
+fun Modifier.softShadow(
+    color: Color,
+    blurRadius: Dp = 10.dp,
+    offsetX: Dp = 0.dp,
+    offsetY: Dp = 4.dp,
+    cornerRadius: Dp = 16.dp,
+    spread: Dp = 0.dp,
+    isCircle: Boolean = false,
+): Modifier = drawBehind {
+    if (color.alpha <= 0f) return@drawBehind
+    val blurPx = (blurRadius.toPx() * 0.55f).coerceAtLeast(0.5f)
+    val spreadPx = spread.toPx()
+    val dx = offsetX.toPx()
+    val dy = offsetY.toPx()
+
+    drawIntoCanvas { canvas ->
+        val paint = Paint()
+        val frameworkPaint = paint.asFrameworkPaint()
+        frameworkPaint.color = color.toArgb()
+        frameworkPaint.maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+
+        val left = dx - spreadPx
+        val top = dy - spreadPx
+        val right = size.width + dx + spreadPx
+        val bottom = size.height + dy + spreadPx
+
+        if (isCircle) {
+            val radius = (minOf(right - left, bottom - top) / 2f).coerceAtLeast(0f)
+            canvas.drawCircle(
+                center = Offset((left + right) / 2f, (top + bottom) / 2f),
+                radius = radius,
+                paint = paint,
+            )
+        } else {
+            val radiusPx = cornerRadius.toPx().coerceAtLeast(0f)
+            canvas.drawRoundRect(
+                left = left,
+                top = top,
+                right = right,
+                bottom = bottom,
+                radiusX = radiusPx,
+                radiusY = radiusPx,
+                paint = paint,
+            )
+        }
+    }
+}
+
+@Composable
+fun PremiumModalHeader(
+    title: String,
+    icon: ImageVector,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(40.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)),
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                    .clickable(onClick = onClose)
+                    .padding(8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Close",
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
+        )
+    }
+}
 
 @Composable
 fun SectionContainer(
@@ -194,7 +336,7 @@ fun DetailItem(
         ) {
             Text(
                 text = label,
-                modifier = Modifier.weight(0.38f),
+                modifier = Modifier.weight(0.38f, fill = false),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = AppOpacity.HIGH),
                     fontWeight = FontWeight.Medium,
@@ -293,12 +435,12 @@ fun BackToTopFab(
                 .size(56.dp)
                 .clip(CircleShape)
                 .background(
-                    if (isDark) Color.White.copy(alpha = AppOpacity.LIGHT)
+                    if (isDark) Color.White.copy(alpha = AppOpacity.LOW)
                     else Color.Black.copy(alpha = AppOpacity.SUBTLE),
                 )
                 .border(
                     width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = AppOpacity.LIGHT),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = AppOpacity.LOW),
                     shape = CircleShape,
                 )
                 .clickable(onClick = onClick),
@@ -318,21 +460,21 @@ fun BackToTopFab(
 fun TopShadowGradient(modifier: Modifier = Modifier) {
     val isDark = LocalIsDarkTheme.current
     val baseColor = if (isDark) Color.Black else Color.White
-    val colors = if (isDark) {
-        listOf(
-            baseColor.copy(alpha = 0.85f),
-            baseColor.copy(alpha = 0.65f),
-            baseColor.copy(alpha = 0.40f),
-            baseColor.copy(alpha = 0.10f),
-            Color.Transparent,
+    val brush = if (isDark) {
+        Brush.verticalGradient(
+            0.0f to baseColor.copy(alpha = 0.85f),
+            0.2f to baseColor.copy(alpha = 0.65f),
+            0.45f to baseColor.copy(alpha = 0.40f),
+            0.7f to baseColor.copy(alpha = 0.10f),
+            1.0f to Color.Transparent,
         )
     } else {
-        listOf(
-            baseColor.copy(alpha = 0.75f),
-            baseColor.copy(alpha = 0.55f),
-            baseColor.copy(alpha = 0.35f),
-            baseColor.copy(alpha = 0.10f),
-            Color.Transparent,
+        Brush.verticalGradient(
+            0.0f to baseColor.copy(alpha = 0.75f),
+            0.2f to baseColor.copy(alpha = 0.55f),
+            0.45f to baseColor.copy(alpha = 0.35f),
+            0.7f to baseColor.copy(alpha = 0.10f),
+            1.0f to Color.Transparent,
         )
     }
 
@@ -340,7 +482,7 @@ fun TopShadowGradient(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .height(200.dp)
-            .background(Brush.verticalGradient(colors = colors)),
+            .background(brush),
     )
 }
 
@@ -361,8 +503,8 @@ fun ShimmerBox(
         label = "shimmer_offset",
     )
 
-    val base = if (isDark) Color(0xFF1A1A1A) else Color(0xFFEBEBEB)
-    val highlight = if (isDark) Color(0xFF2B2B2B) else Color(0xFFF8F8F8)
+    val base = if (isDark) AppShimmerColors.DarkBase else AppShimmerColors.LightBase
+    val highlight = if (isDark) AppShimmerColors.DarkHighlight else AppShimmerColors.LightHighlight
 
     Box(
         modifier = modifier
@@ -384,6 +526,10 @@ fun AppIconImage(
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     cornerRadius: Dp = 14.dp,
+    isCircular: Boolean = false,
+    whiteBackdrop: Boolean = false,
+    fallbackInitial: String? = null,
+    fallbackColor: Color? = null,
 ) {
     var bitmap by remember(packageName) {
         mutableStateOf<ImageBitmap?>(iconLoader.getCachedImageBitmap(packageName))
@@ -395,28 +541,45 @@ fun AppIconImage(
         }
     }
 
-    val shape = RoundedCornerShape(cornerRadius)
+    val shape = if (isCircular) CircleShape else RoundedCornerShape(cornerRadius)
     val isDark = LocalIsDarkTheme.current
+    val accentColor = fallbackColor ?: MaterialTheme.colorScheme.primary
 
-    if (bitmap != null) {
-        Image(
-            bitmap = bitmap!!,
-            contentDescription = packageName,
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-                .size(size)
-                .clip(shape),
-        )
-    } else {
-        Box(
-            modifier = modifier
-                .size(size)
-                .clip(shape)
-                .background(
-                    if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(
+                when {
+                    whiteBackdrop -> Color.White
+                    bitmap == null && fallbackInitial != null -> accentColor.copy(alpha = 0.1f)
+                    bitmap == null -> if (isDark) {
+                        Color.White.copy(alpha = 0.08f)
+                    } else {
+                        Color.Black.copy(alpha = 0.06f)
+                    }
+                    else -> Color.Transparent
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap!!,
+                contentDescription = packageName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(size)
+                    .clip(shape),
+            )
+        } else if (!fallbackInitial.isNullOrBlank()) {
+            Text(
+                text = fallbackInitial.take(1).uppercase(),
+                color = accentColor,
+                fontWeight = FontWeight.Bold,
+                fontSize = (size.value * 0.42f).sp,
+            )
+        } else {
             Icon(
                 imageVector = Icons.Rounded.Android,
                 contentDescription = packageName,
@@ -448,20 +611,27 @@ fun PremiumSnackbar(
     isError: Boolean = false,
 ) {
     val isDark = LocalIsDarkTheme.current
-    val iconColor = if (isError) AppColors.ErrorRed else AppColors.SuccessGreen
-    val bgColor = if (isDark) Color(0xEB1A1A1A) else Color(0xEBF0F0F0)
+    val iconColor = if (isError) MaterialTheme.colorScheme.error else Color(0xFF4CAF50)
+    val bgColor = if (isDark) Color(0xE81A1A1A) else Color(0xE8F0F0F0)
+    val shape = RoundedCornerShape(14.dp)
 
     Row(
         modifier = Modifier
-            .padding(horizontal = AppSpacing.lg, vertical = AppSpacing.standard)
-            .clip(RoundedCornerShape(AppBorderRadius.md))
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .softShadow(
+                color = Color.Black.copy(alpha = 0.12f),
+                blurRadius = 20.dp,
+                offsetY = 8.dp,
+                cornerRadius = 14.dp,
+            )
+            .clip(shape)
             .background(bgColor)
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = AppOpacity.LIGHT),
-                shape = RoundedCornerShape(AppBorderRadius.md),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                shape = shape,
             )
-            .padding(horizontal = AppSpacing.standard, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -472,21 +642,34 @@ fun PremiumSnackbar(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircleOutline,
+                imageVector = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
                 contentDescription = null,
                 tint = iconColor,
                 modifier = Modifier.size(18.dp),
             )
         }
-        Spacer(modifier = Modifier.width(AppSpacing.md))
+        Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = data.visuals.message,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = (-0.2).sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = AppOpacity.NEARLY_OPAQUE),
             ),
         )
+        data.visuals.actionLabel?.let { label ->
+            Spacer(modifier = Modifier.width(8.dp))
+            TextButton(onClick = { data.performAction() }) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    ),
+                )
+            }
+        }
     }
 }
 

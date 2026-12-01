@@ -12,6 +12,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -76,33 +77,67 @@ val UncutSansFontFamily: FontFamily = if (Build.VERSION.SDK_INT >= Build.VERSION
 private val LightColorScheme: ColorScheme = lightColorScheme(
     primary = AppColors.LightPrimary,
     onPrimary = AppColors.LightOnPrimary,
+    primaryContainer = AppColors.LightPrimary,
+    onPrimaryContainer = AppColors.LightOnPrimary,
     secondary = AppColors.LightPrimary,
     onSecondary = AppColors.LightOnPrimary,
+    secondaryContainer = AppColors.LightSurfaceContainerHighest,
+    onSecondaryContainer = AppColors.Black,
+    tertiary = AppColors.LightPrimary,
+    onTertiary = AppColors.LightOnPrimary,
+    tertiaryContainer = AppColors.LightPrimary,
+    onTertiaryContainer = AppColors.LightOnPrimary,
     background = AppColors.LightBackground,
     onBackground = AppColors.LightTextPrimary,
     surface = AppColors.LightSurface,
     onSurface = AppColors.LightTextPrimary,
     surfaceVariant = AppColors.UltraLightGrey,
-    onSurfaceVariant = AppColors.MediumGrey,
+    onSurfaceVariant = AppColors.LightOnSurfaceVariant,
+    surfaceContainerLowest = AppColors.LightSurfaceContainerLowest,
+    surfaceContainerLow = AppColors.LightSurfaceContainerLow,
+    surfaceContainer = AppColors.LightSurfaceContainer,
+    surfaceContainerHigh = AppColors.LightSurfaceContainerHigh,
+    surfaceContainerHighest = AppColors.LightSurfaceContainerHighest,
+    surfaceTint = Color.Transparent,
     error = AppColors.Black,
     onError = AppColors.White,
+    errorContainer = AppColors.LightGrey,
+    onErrorContainer = AppColors.Black,
     outline = AppColors.LightBorder,
+    outlineVariant = AppColors.Black,
 )
 
 private val DarkColorScheme: ColorScheme = darkColorScheme(
     primary = AppColors.DarkPrimary,
     onPrimary = AppColors.DarkOnPrimary,
+    primaryContainer = AppColors.DarkPrimary,
+    onPrimaryContainer = AppColors.DarkOnPrimary,
     secondary = AppColors.DarkPrimary,
     onSecondary = AppColors.DarkOnPrimary,
+    secondaryContainer = AppColors.DarkSurfaceContainerHighest,
+    onSecondaryContainer = AppColors.White,
+    tertiary = AppColors.DarkPrimary,
+    onTertiary = AppColors.DarkOnPrimary,
+    tertiaryContainer = AppColors.DarkPrimary,
+    onTertiaryContainer = AppColors.DarkOnPrimary,
     background = AppColors.DarkBackground,
     onBackground = AppColors.DarkTextPrimary,
     surface = AppColors.DarkSurface,
     onSurface = AppColors.DarkTextPrimary,
-    surfaceVariant = AppColors.DarkGrey,
+    surfaceVariant = AppColors.DarkSurfaceContainerHigh,
     onSurfaceVariant = AppColors.DarkTextSecondary,
+    surfaceContainerLowest = AppColors.DarkSurfaceContainerLowest,
+    surfaceContainerLow = AppColors.DarkSurfaceContainerLow,
+    surfaceContainer = AppColors.DarkSurfaceContainer,
+    surfaceContainerHigh = AppColors.DarkSurfaceContainerHigh,
+    surfaceContainerHighest = AppColors.DarkSurfaceContainerHighest,
+    surfaceTint = Color.Transparent,
     error = AppColors.White,
     onError = AppColors.Black,
+    errorContainer = AppColors.DarkBorder,
+    onErrorContainer = AppColors.White,
     outline = AppColors.DarkBorder,
+    outlineVariant = AppColors.DarkOutlineVariant,
 )
 
 private val UnfilterShapes = Shapes(

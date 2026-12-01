@@ -89,10 +89,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.logging.LoggingService
+import com.escapebranch.unfilter.core.theme.HomeDimensions
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.BackToTopFab
 import com.escapebranch.unfilter.core.ui.PremiumSnackbar
 import com.escapebranch.unfilter.core.ui.ShimmerBox
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.engine.DeviceApp
 import com.escapebranch.unfilter.engine.InAppUpdateAvailability
 import com.escapebranch.unfilter.feature.apps.data.AppsState
@@ -348,11 +350,13 @@ private fun HomeMainScaffold(
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val expandedHeight = 252.dp + statusBarTop
-    val collapsedHeight = 166.dp + statusBarTop
+    val expandedHeight = HomeDimensions.expandedHeaderHeight + statusBarTop
+    val collapsedHeight = HomeDimensions.collapsedHeaderHeight + statusBarTop
     val maxCollapsePx = with(density) { (expandedHeight - collapsedHeight).toPx() }
 
     var headerOffsetPx by remember { mutableFloatStateOf(0f) }
+    var scanButtonCenterX by remember { mutableFloatStateOf(0f) }
+    var screenWidthPx by remember { mutableFloatStateOf(0f) }
 
     val nestedScrollConnection = remember(maxCollapsePx) {
         object : NestedScrollConnection {
@@ -407,69 +411,95 @@ private fun HomeMainScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .onGloballyPositioned { coords -> screenWidthPx = coords.size.width.toFloat() }
                 .nestedScroll(nestedScrollConnection),
         ) {
-            when (appsState) {
-                is AppsState.Error -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.something_went_wrong_scanning) + appsState.message,
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.error),
-                        )
-                    }
-                }
-                else -> {
-                    if (!isLoading && filteredApps.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(top = currentHeaderHeight),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AppBlocking,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(64.dp),
-                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Collapsing Top Header occupies its exact height in Column so scroll content never 2x jumps
+                HomeCollapsingHeader(
+                    statusBarTop = statusBarTop,
+                    headerHeight = currentHeaderHeight,
+                    collapsePercent = collapsePercent,
+                    shrinkOffsetPx = -headerOffsetPx,
+                    totalAppCount = totalAppCount,
+                    isLoading = isLoading,
+                    hasUpdateBadge = hasUpdateBadge,
+                    selectedCategory = selectedCategory,
+                    selectedTechStack = selectedTechStack,
+                    onScanButtonPositioned = { centerX -> scanButtonCenterX = centerX },
+                    onOpenScanOptions = onOpenScanOptions,
+                    onOpenDrawer = onOpenDrawer,
+                    onOpenSearch = onOpenSearch,
+                    onSelectCategory = onSelectCategory,
+                    onSelectTechStack = onSelectTechStack,
+                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
+                    when (appsState) {
+                        is AppsState.Error -> {
+                            Box(
+                                modifier = Modifier.fillMaxSize().padding(24.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
                                 Text(
-                                    text = stringResource(R.string.no_apps_found),
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                                    ),
+                                    text = stringResource(R.string.something_went_wrong_scanning) + appsState.message,
+                                    textAlign = TextAlign.Center,
+                                    style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.error),
                                 )
                             }
                         }
-                    } else {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            userScrollEnabled = !isLoading,
-                            contentPadding = PaddingValues(
-                                start = 20.dp,
-                                end = 20.dp,
-                                top = currentHeaderHeight + 10.dp,
-                                bottom = 24.dp + navBarBottom,
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            if (isLoading) {
-                                items(10) {
-                                    AppCardSkeleton()
+                        else -> {
+                            if (!isLoading && filteredApps.isEmpty()) {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.AppBlocking,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(64.dp),
+                                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                                        )
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Text(
+                                            text = stringResource(R.string.no_apps_found),
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                                            ),
+                                        )
+                                    }
                                 }
                             } else {
-                                items(filteredApps, key = { it.packageName }) { app ->
-                                    AppCard(
-                                        app = app,
-                                        iconLoader = iconLoader,
-                                        onClick = { onAppClick(app) },
-                                    )
+                                LazyColumn(
+                                    state = listState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    userScrollEnabled = !isLoading,
+                                    contentPadding = PaddingValues(
+                                        start = 20.dp,
+                                        end = 20.dp,
+                                        top = 10.dp,
+                                        bottom = 20.dp + navBarBottom,
+                                    ),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    if (isLoading) {
+                                        items(10) {
+                                            AppCardSkeleton()
+                                        }
+                                    } else {
+                                        items(filteredApps, key = { it.packageName }) { app ->
+                                            AppCard(
+                                                app = app,
+                                                iconLoader = iconLoader,
+                                                onClick = { onAppClick(app) },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -477,30 +507,27 @@ private fun HomeMainScaffold(
                 }
             }
 
-            // Collapsing Top Header
-            HomeCollapsingHeader(
-                statusBarTop = statusBarTop,
-                headerHeight = currentHeaderHeight,
-                collapsePercent = collapsePercent,
-                shrinkOffsetPx = -headerOffsetPx,
-                totalAppCount = totalAppCount,
-                isLoading = isLoading,
-                hasUpdateBadge = hasUpdateBadge,
-                showSmartScanHint = showSmartScanHint,
-                selectedCategory = selectedCategory,
-                selectedTechStack = selectedTechStack,
-                onOpenScanOptions = onOpenScanOptions,
-                onDismissSmartScanHint = onDismissSmartScanHint,
-                onOpenDrawer = onOpenDrawer,
-                onOpenSearch = onOpenSearch,
-                onSelectCategory = onSelectCategory,
-                onSelectTechStack = onSelectTechStack,
-            )
-
             AppCountOverlayBadge(
                 count = if (isLoading) 10 else filteredApps.size,
                 isVisible = showCountBadge && !isLoading,
                 modifier = Modifier.align(Alignment.CenterStart),
+            )
+
+            val pointerOffsetFromRight = if (screenWidthPx > 0f && scanButtonCenterX > 0f) {
+                val pxOffset = (screenWidthPx - with(density) { 20.dp.toPx() }) - scanButtonCenterX
+                with(density) { pxOffset.toDp() }.coerceIn(16.dp, 180.dp)
+            } else {
+                48.dp
+            }
+
+            SmartScanPopover(
+                visible = showSmartScanHint,
+                pointerOffsetFromRight = pointerOffsetFromRight,
+                onTap = onOpenScanOptions,
+                onDismiss = onDismissSmartScanHint,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = statusBarTop + 48.dp, end = 20.dp),
             )
 
             updateOverlay()
@@ -517,11 +544,10 @@ private fun HomeCollapsingHeader(
     totalAppCount: Int,
     isLoading: Boolean,
     hasUpdateBadge: Boolean,
-    showSmartScanHint: Boolean,
     selectedCategory: com.escapebranch.unfilter.engine.AppCategory?,
     selectedTechStack: String?,
+    onScanButtonPositioned: (Float) -> Unit,
     onOpenScanOptions: () -> Unit,
-    onDismissSmartScanHint: () -> Unit,
     onOpenDrawer: () -> Unit,
     onOpenSearch: () -> Unit,
     onSelectCategory: (com.escapebranch.unfilter.engine.AppCategory?) -> Unit,
@@ -532,14 +558,10 @@ private fun HomeCollapsingHeader(
     val titleLogoTransition = ((collapsePercent - 0.6f) / 0.3f).coerceIn(0f, 1f)
     val statsOpacity = (1f - (collapsePercent * 3f)).coerceIn(0f, 1f)
 
-    var scanButtonCenterX by remember { mutableFloatStateOf(0f) }
-    var screenWidthPx by remember { mutableFloatStateOf(0f) }
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(headerHeight)
-            .onGloballyPositioned { coords -> screenWidthPx = coords.size.width.toFloat() }
             .background(MaterialTheme.colorScheme.background),
     ) {
         // Stats section fading up & out on scroll
@@ -586,7 +608,13 @@ private fun HomeCollapsingHeader(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .height(50.dp)
+                        .height(HomeDimensions.searchBarHeight)
+                        .softShadow(
+                            color = Color.Black.copy(alpha = 0.03f),
+                            blurRadius = 10.dp,
+                            offsetY = 4.dp,
+                            cornerRadius = 16.dp,
+                        )
                         .clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.surface)
                         .border(
@@ -708,8 +736,14 @@ private fun HomeCollapsingHeader(
                     modifier = Modifier
                         .onGloballyPositioned { coords ->
                             val pos = coords.positionInRoot()
-                            scanButtonCenterX = pos.x + coords.size.width / 2f
+                            onScanButtonPositioned(pos.x + coords.size.width / 2f)
                         }
+                        .softShadow(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                            blurRadius = 8.dp,
+                            offsetY = 2.dp,
+                            cornerRadius = 30.dp,
+                        )
                         .clip(RoundedCornerShape(30.dp))
                         .background(
                             if (isDark) Color(0xCC424242) else Color(0xCCEEEEEE),
@@ -745,11 +779,17 @@ private fun HomeCollapsingHeader(
                 Box {
                     Box(
                         modifier = Modifier
+                            .softShadow(
+                                color = Color.Black.copy(alpha = 0.02f),
+                                blurRadius = 8.dp,
+                                offsetY = 2.dp,
+                                cornerRadius = 14.dp,
+                            )
                             .clip(RoundedCornerShape(14.dp))
                             .background(MaterialTheme.colorScheme.surface)
                             .border(
                                 width = 1.5.dp,
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
                                 shape = RoundedCornerShape(14.dp),
                             )
                             .clickable(onClick = onOpenDrawer)
@@ -769,6 +809,12 @@ private fun HomeCollapsingHeader(
                                 .align(Alignment.TopEnd)
                                 .offset(x = 2.dp, y = (-2).dp)
                                 .size(12.dp)
+                                .softShadow(
+                                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.2f),
+                                    blurRadius = 4.dp,
+                                    offsetY = 1.dp,
+                                    isCircle = true,
+                                )
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.error)
                                 .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
@@ -776,23 +822,6 @@ private fun HomeCollapsingHeader(
                     }
                 }
             }
-
-            val pointerOffsetFromRight = if (screenWidthPx > 0f && scanButtonCenterX > 0f) {
-                val pxOffset = (screenWidthPx - with(density) { 20.dp.toPx() }) - scanButtonCenterX
-                with(density) { pxOffset.toDp() }.coerceIn(16.dp, 180.dp)
-            } else {
-                48.dp
-            }
-
-            SmartScanPopover(
-                visible = showSmartScanHint,
-                pointerOffsetFromRight = pointerOffsetFromRight,
-                onTap = onOpenScanOptions,
-                onDismiss = onDismissSmartScanHint,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 48.dp, end = 20.dp),
-            )
         }
 
         if (collapsePercent > 0.95f) {

@@ -25,6 +25,14 @@ object Formatters {
         val mins = totalMinutes % 60L
         return if (hours > 0L) "${hours}h ${mins}m" else "${mins}m"
     }
+
+    /** Matches Flutter app_card.dart / activity_section.dart / customizable_share_poster.dart (`0m` under 1m). */
+    fun formatDurationMinutes(millis: Long): String {
+        val totalMinutes = (millis / 60_000L).coerceAtLeast(0L)
+        val hours = totalMinutes / 60L
+        val mins = totalMinutes % 60L
+        return if (hours > 0L) "${hours}h ${mins}m" else "${mins}m"
+    }
 }
 
 object AndroidUtils {

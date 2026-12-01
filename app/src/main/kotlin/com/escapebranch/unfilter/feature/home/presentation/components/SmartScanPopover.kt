@@ -1,5 +1,6 @@
 package com.escapebranch.unfilter.feature.home.presentation.components
 
+import android.graphics.BlurMaskFilter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -29,14 +30,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +60,7 @@ fun SmartScanPopover(
     val isDark = LocalIsDarkTheme.current
     val popoverColor = if (isDark) Color(0xF51E1E1E) else Color(0xF5FFFFFF)
     val borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val shadowColor = Color.Black.copy(alpha = if (isDark) 0.35f else 0.12f)
     val density = LocalDensity.current
 
     AnimatedVisibility(
@@ -76,11 +80,9 @@ fun SmartScanPopover(
         val pointerHeightPx = with(density) { 6.dp.toPx() }
         val radiusPx = with(density) { 14.dp.toPx() }
         val pointerRightPx = with(density) { pointerOffsetFromRight.toPx() }
+        val shadowBlurPx = with(density) { 8.dp.toPx() * 0.55f }
 
-        Box(
-            modifier = Modifier
-                .shadow(elevation = 8.dp, shape = RoundedCornerShape(14.dp), clip = false),
-        ) {
+        Box {
             Canvas(modifier = Modifier.matchParentSize()) {
                 val path = buildUnifiedPopoverPath(
                     width = size.width,
@@ -90,6 +92,16 @@ fun SmartScanPopover(
                     pointerHeight = pointerHeightPx,
                     borderRadius = radiusPx,
                 )
+                drawIntoCanvas { canvas ->
+                    val shadowPaint = Paint().asFrameworkPaint().apply {
+                        color = shadowColor.toArgb()
+                        maskFilter = BlurMaskFilter(shadowBlurPx, BlurMaskFilter.Blur.NORMAL)
+                    }
+                    canvas.nativeCanvas.save()
+                    canvas.nativeCanvas.translate(0f, 3.dp.toPx())
+                    canvas.nativeCanvas.drawPath(path.asAndroidPath(), shadowPaint)
+                    canvas.nativeCanvas.restore()
+                }
                 drawPath(path = path, color = popoverColor)
                 drawPath(path = path, color = borderColor, style = Stroke(width = 1.dp.toPx()))
             }
@@ -162,22 +174,28 @@ private fun buildUnifiedPopoverPath(
     pointerHeight: Float,
     borderRadius: Float,
 ): Path {
+    val topY = pointerHeight
     val r = borderRadius.coerceIn(0f, ((height - pointerHeight) / 2f).coerceAtLeast(0f))
     val pointerX = (width - pointerOffsetFromRight).coerceIn(
         r + pointerWidth / 2f,
         (width - r - pointerWidth / 2f).coerceAtLeast(r + pointerWidth / 2f),
     )
+    val pLeftX = pointerX - pointerWidth / 2f
+    val pRightX = pointerX + pointerWidth / 2f
 
     return Path().apply {
-        addRoundRect(
-            RoundRect(
-                rect = Rect(0f, pointerHeight, width, height),
-                cornerRadius = CornerRadius(r, r),
-            ),
-        )
-        moveTo(pointerX - pointerWidth / 2f, pointerHeight)
+        moveTo(r, topY)
+        lineTo(pLeftX, topY)
         lineTo(pointerX, 0f)
-        lineTo(pointerX + pointerWidth / 2f, pointerHeight)
+        lineTo(pRightX, topY)
+        lineTo(width - r, topY)
+        arcTo(Rect(width - 2f * r, topY, width, topY + 2f * r), -90f, 90f, false)
+        lineTo(width, height - r)
+        arcTo(Rect(width - 2f * r, height - 2f * r, width, height), 0f, 90f, false)
+        lineTo(r, height)
+        arcTo(Rect(0f, height - 2f * r, 2f * r, height), 90f, 90f, false)
+        lineTo(0f, topY + r)
+        arcTo(Rect(0f, topY, 2f * r, topY + 2f * r), 180f, 90f, false)
         close()
     }
 }
