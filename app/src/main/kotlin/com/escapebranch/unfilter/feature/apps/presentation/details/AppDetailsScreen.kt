@@ -126,15 +126,19 @@ fun AppDetailsScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
                 PremiumSnackbar(data = data, isError = snackbarIsError)
             }
         },
-    ) { _ ->
+    ) { innerPadding ->
         when {
             appNotFound -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(innerPadding),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = stringResource(R.string.app_not_found),
@@ -149,14 +153,14 @@ fun AppDetailsScreen(
             }
 
             app == null -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
 
             else -> {
                 val targetApp = app!!
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),

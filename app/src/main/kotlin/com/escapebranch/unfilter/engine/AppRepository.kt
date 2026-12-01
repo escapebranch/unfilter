@@ -411,7 +411,11 @@ class AppRepository @Inject constructor(
                 appSize = stats.appBytes
                 dataSize = stats.dataBytes
                 cacheSize = stats.cacheBytes
-                externalCacheSize = stats.externalCacheBytes
+                externalCacheSize = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    stats.externalCacheBytes
+                } else {
+                    0L
+                }
             } catch (_: Exception) {
                 if (appInfo.sourceDir != null) appSize = File(appInfo.sourceDir).length()
             }

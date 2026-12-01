@@ -47,7 +47,11 @@ class DeepAnalyzer @Inject constructor() {
             }
         }
 
-        val splitNames = appInfo.splitNames?.toList() ?: emptyList()
+        val splitNames = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            appInfo.splitNames?.toList() ?: emptyList()
+        } else {
+            emptyList()
+        }
 
         return DeepAnalysisResult(
             installerStore = installer,

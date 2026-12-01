@@ -106,7 +106,7 @@ fun UnfilterNavHost(
         composable<AppRoute.Analytics> {
             AnalyticsScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateToScan = { navController.navigate(AppRoute.Scan) },
+                onNavigateToScan = { navController.navigate(AppRoute.Scan()) },
                 onAppClick = { pkg, name -> navController.navigate(AppRoute.AppDetails(pkg, name)) },
             )
         }
@@ -119,7 +119,7 @@ fun UnfilterNavHost(
         composable<AppRoute.TaskManager> {
             TaskManagerScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateToScan = { navController.navigate(AppRoute.Scan) },
+                onNavigateToScan = { navController.navigate(AppRoute.Scan()) },
                 onAppClick = { pkg, name -> navController.navigate(AppRoute.AppDetails(pkg, name)) },
             )
         }

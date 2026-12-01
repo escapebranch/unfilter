@@ -66,7 +66,11 @@ class StorageAnalyzer @Inject constructor(
                 val apkSize = stats.appBytes
                 val dataSize = stats.dataBytes - stats.cacheBytes
                 val cacheSize = stats.cacheBytes
-                val externalCacheSize = stats.externalCacheBytes
+                val externalCacheSize = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    stats.externalCacheBytes
+                } else {
+                    0L
+                }
                 val internalCacheSize = cacheSize - externalCacheSize
                 val totalExact = apkSize + dataSize + cacheSize
 
@@ -109,7 +113,11 @@ class StorageAnalyzer @Inject constructor(
                 )
                 apkSize = stats.appBytes
                 val totalCache = stats.cacheBytes
-                cacheExternal = stats.externalCacheBytes
+                cacheExternal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    stats.externalCacheBytes
+                } else {
+                    0L
+                }
                 cacheInternal = totalCache - cacheExternal
                 appDataInternal = stats.dataBytes - totalCache
             } catch (_: SecurityException) {

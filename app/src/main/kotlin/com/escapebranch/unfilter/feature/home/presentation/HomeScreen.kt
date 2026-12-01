@@ -81,7 +81,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -292,6 +292,7 @@ fun HomeScreen(
     }
 
     if (showReportIssue) {
+        val shareLogsSubject = stringResource(R.string.share_logs)
         ReportIssueDialog(
             onReportBug = {
                 showReportIssue = false
@@ -309,7 +310,7 @@ fun HomeScreen(
                         viewModel.actionsManager.shareFile(
                             file = zipFile,
                             mimeType = "application/zip",
-                            subject = context.getString(R.string.share_logs),
+                            subject = shareLogsSubject,
                         )
                     } catch (e: Exception) {
                         snackbarHostState.showSnackbar("Failed to export logs: ${e.message}")
@@ -392,6 +393,7 @@ private fun HomeMainScaffold(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data -> PremiumSnackbar(data = data, isError = true) }
         },
@@ -401,10 +403,11 @@ private fun HomeMainScaffold(
                 onClick = onScrollToTop,
             )
         },
-    ) { _ ->
+    ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(innerPadding)
                 .nestedScroll(nestedScrollConnection),
         ) {
             when (appsState) {
