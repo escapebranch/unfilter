@@ -16,6 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.escapebranch.unfilter.core.ui.UnfilterTopBar
+import com.escapebranch.unfilter.feature.apps.presentation.details.AppDetailsScreen
 import com.escapebranch.unfilter.feature.home.presentation.HomeScreen
 import com.escapebranch.unfilter.feature.language.LanguageScreen
 import com.escapebranch.unfilter.feature.onboarding.OnboardingScreen
@@ -95,11 +96,9 @@ fun UnfilterNavHost(
             )
         }
 
-        // Milestones 3-6 will replace these routes with full 1:1 screens
-        composable<AppRoute.AppDetails> { backStackEntry ->
-            val route = backStackEntry.toRoute<AppRoute.AppDetails>()
-            PlaceholderFeatureScreen(
-                title = route.appName ?: route.packageName,
+        // Milestones 4-6 will replace these routes with full 1:1 screens
+        composable<AppRoute.AppDetails> {
+            AppDetailsScreen(
                 onBack = { navController.popBackStack() },
             )
         }
