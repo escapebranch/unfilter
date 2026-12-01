@@ -182,7 +182,7 @@ fun PremiumAppBar(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                         shape = pillShape,
                     )
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 13.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBack != null) {
@@ -264,13 +264,16 @@ fun PremiumAppBar(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
+                    // Clean anchor (fixes Flutter's offset(-120, 45) overhang): menu right edge flush
+                    // with the pill's right edge (16dp) and 8dp below the pill bottom (statusTop + 62).
                     .padding(top = (statusTop + 42.dp).coerceAtLeast(0.dp))
                     .graphicsLayer {
                         alpha = menuProgress
                         val scale = 0.92f + 0.08f * menuProgress
                         scaleX = scale
                         scaleY = scale
-                        transformOrigin = TransformOrigin(0.92f, 0.08f)
+                        // Grow from the menu button centre (W - 47dp) at the top edge
+                        transformOrigin = TransformOrigin(1f - 47f / (44f + menuWidth.value), 0f)
                     }
                     .padding(start = 28.dp, top = 20.dp, end = 16.dp, bottom = 36.dp),
             ) {
