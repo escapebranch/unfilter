@@ -1,6 +1,5 @@
 package com.escapebranch.unfilter.feature.taskmanager.presentation
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -35,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -42,7 +42,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.escapebranch.unfilter.core.theme.AppMotion
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.engine.SystemDetails
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -67,18 +70,25 @@ fun SystemOverviewCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 8.dp)
+            .softShadow(
+                color = Color.Black.copy(alpha = 0.05f),
+                blurRadius = 10.dp,
+                offsetY = 4.dp,
+                cornerRadius = 18.dp,
+            )
             .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
             .background(
                 Brush.linearGradient(
                     colors = listOf(
                         MaterialTheme.colorScheme.surface,
-                        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.3f),
+                        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.30f),
                     ),
                 ),
             )
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.50f),
                 shape = shape,
             )
             .padding(16.dp),
@@ -178,7 +188,6 @@ fun SystemOverviewCard(
                     MiniMetricTile(
                         icon = Icons.Rounded.Speed,
                         value = "${normalizedCpu.roundToInt()}%",
-                        suffix = "avg",
                         isWarning = normalizedCpu > 70.0,
                         modifier = Modifier.weight(1f),
                     )
@@ -200,7 +209,7 @@ private fun CompactCpuGauge(percentage: Double) {
     val target = if (isRestricted) 0f else percentage.coerceIn(0.0, 100.0).toFloat()
     val animated by animateFloatAsState(
         targetValue = target,
-        animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 600, easing = AppMotion.EaseOutQuart),
         label = "CpuGauge",
     )
 
@@ -247,7 +256,8 @@ private fun CompactCpuGauge(percentage: Double) {
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = if (isRestricted) 9.sp else 13.sp,
+                    lineHeight = 1.em,
+                    fontSize = if (isRestricted) 10.sp else 14.sp,
                     color = if (isRestricted) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
@@ -307,7 +317,7 @@ private fun CompactRamBar(
                     Text(
                         text = "${formatMbCompact(cachedMb)} cached",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.50f),
                             fontSize = 9.sp,
                         ),
                     )
@@ -346,7 +356,6 @@ private fun MiniMetricTile(
     icon: ImageVector,
     value: String,
     modifier: Modifier = Modifier,
-    suffix: String? = null,
     isWarning: Boolean = false,
     isHighlighted: Boolean = false,
 ) {
@@ -359,38 +368,29 @@ private fun MiniMetricTile(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.35f))
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.40f))
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(13.dp),
+            modifier = Modifier.size(14.dp),
             tint = accent,
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 11.sp,
-                color = if (isWarning || isHighlighted) accent else MaterialTheme.colorScheme.onSurface,
+                color = if (isWarning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             ),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
-        if (suffix != null) {
-            Spacer(modifier = Modifier.width(2.dp))
-            Text(
-                text = suffix,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 8.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                ),
-            )
-        }
     }
 }
 

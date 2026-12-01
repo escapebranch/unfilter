@@ -56,6 +56,7 @@ data class TaskManagerUiState(
     val processError: String? = null,
     val batteryData: BatteryImpactData? = null,
     val isBatteryLoading: Boolean = true,
+    val batteryError: String? = null,
     val selectedBatteryApp: AppBatteryImpact? = null,
     val selectedAppBatteryHistory: List<DailyBatteryUsage> = emptyList(),
     val isBatteryHistoryLoading: Boolean = false,
@@ -264,11 +265,13 @@ class TaskManagerViewModel @Inject constructor(
 
     private fun loadBatteryImpact() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isBatteryLoading = true) }
+            _uiState.update { it.copy(isBatteryLoading = true, batteryError = null) }
+            var err: String? = null
             val data = withContext(Dispatchers.IO) {
                 try {
                     batteryAnalyzer.getBatteryImpactData(hoursBack = 24)
                 } catch (e: Exception) {
+                    err = e.message ?: "Unable to load data"
                     LoggingService.error("Battery impact fetch failed", tag = TAG, error = e)
                     null
                 }
@@ -277,6 +280,7 @@ class TaskManagerViewModel @Inject constructor(
                 it.copy(
                     batteryData = data,
                     isBatteryLoading = false,
+                    batteryError = err,
                 )
             }
         }

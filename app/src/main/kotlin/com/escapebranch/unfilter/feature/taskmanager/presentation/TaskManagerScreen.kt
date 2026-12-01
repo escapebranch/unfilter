@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,10 +29,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,14 +41,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,8 +60,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.escapebranch.unfilter.R
-import com.escapebranch.unfilter.core.ui.BackToTopFab
+import com.escapebranch.unfilter.core.theme.AppMotion
+import com.escapebranch.unfilter.core.theme.TaskManagerTokens
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.ShimmerBox
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
@@ -79,8 +82,8 @@ fun TaskManagerScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
+    val refreshState = rememberPullToRefreshState()
 
     LifecycleResumeEffect(Unit) {
         viewModel.setPollingActive(true)
@@ -92,11 +95,10 @@ fun TaskManagerScreen(
     var showBatterySheet by remember { mutableStateOf(false) }
 
     val isScrolling by remember { derivedStateOf { listState.isScrollInProgress } }
-    val showBackToTop by remember { derivedStateOf { listState.firstVisibleItemIndex > 3 } }
 
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val topBarClearance = statusTop + 66.dp
+    val topBarClearance = statusTop + 62.dp
 
     val query = uiState.searchQuery.trim().lowercase()
     val filteredProcesses = remember(uiState.processesWithHistory, query) {
@@ -128,7 +130,11 @@ fun TaskManagerScreen(
     ) {
         AnimatedContent(
             targetState = uiState.isLoading,
-            transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(300)) },
+            transitionSpec = {
+                (fadeIn(tween(TaskManagerTokens.SWITCHER_TRANSITION_MS, easing = AppMotion.EaseOut)) +
+                    slideInVertically(tween(TaskManagerTokens.SWITCHER_TRANSITION_MS, easing = AppMotion.EaseOutCubic)) { it / 20 }) togetherWith
+                    fadeOut(tween(400))
+            },
             label = "TaskManagerStage",
         ) { loading ->
             if (loading) {
@@ -137,6 +143,16 @@ fun TaskManagerScreen(
                 PullToRefreshBox(
                     isRefreshing = uiState.isRefreshing,
                     onRefresh = viewModel::refreshNow,
+                    state = refreshState,
+                    indicator = {
+                        PullToRefreshDefaults.Indicator(
+                            state = refreshState,
+                            isRefreshing = uiState.isRefreshing,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = statusTop + 64.dp),
+                        )
+                    },
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     LazyColumn(
@@ -144,7 +160,7 @@ fun TaskManagerScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             top = topBarClearance,
-                            bottom = navBottom + 88.dp,
+                            bottom = navBottom + 40.dp,
                         ),
                     ) {
                         item(key = "system_overview") {
@@ -163,6 +179,7 @@ fun TaskManagerScreen(
                             BatteryImpactCard(
                                 batteryData = uiState.batteryData,
                                 isLoading = uiState.isBatteryLoading,
+                                errorMessage = uiState.batteryError,
                                 onClick = { showBatterySheet = true },
                             )
                             Spacer(modifier = Modifier.height(10.dp))
@@ -173,7 +190,7 @@ fun TaskManagerScreen(
                                 query = uiState.searchQuery,
                                 onQueryChange = viewModel::onSearchQueryChanged,
                                 hintText = "Search processes...",
-                                modifier = Modifier.padding(horizontal = 16.dp),
+                                modifier = Modifier.padding(horizontal = 20.dp),
                             )
                         }
 
@@ -321,17 +338,6 @@ fun TaskManagerScreen(
             onBack = onBack,
             isScrolling = isScrolling,
         )
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = navBottom + 24.dp),
-        ) {
-            BackToTopFab(
-                isVisible = showBackToTop,
-                onClick = { scope.launch { listState.animateScrollToItem(0) } },
-            )
-        }
     }
 
     if (showBatterySheet) {
@@ -404,7 +410,7 @@ private fun ProcessSandboxedBanner(message: String) {
         verticalAlignment = Alignment.Top,
     ) {
         Icon(
-            imageVector = Icons.Rounded.Shield,
+            imageVector = Icons.Outlined.Shield,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(22.dp),
@@ -428,11 +434,13 @@ private fun TaskManagerLoadingSkeleton(topPadding: androidx.compose.ui.unit.Dp) 
             .padding(top = topPadding + 8.dp, start = 20.dp, end = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ShimmerBox(modifier = Modifier.fillMaxWidth().height(150.dp), cornerRadius = 18.dp)
+        ShimmerBox(modifier = Modifier.fillMaxWidth().height(172.dp), cornerRadius = 18.dp)
         ShimmerBox(modifier = Modifier.fillMaxWidth().height(68.dp), cornerRadius = 18.dp)
         ShimmerBox(modifier = Modifier.fillMaxWidth().height(50.dp), cornerRadius = 16.dp)
+        Spacer(modifier = Modifier.height(4.dp))
+        ShimmerBox(modifier = Modifier.width(140.dp).height(12.dp), cornerRadius = 4.dp)
         repeat(5) {
-            ShimmerBox(modifier = Modifier.fillMaxWidth().height(64.dp), cornerRadius = 14.dp)
+            ShimmerBox(modifier = Modifier.fillMaxWidth().height(68.dp), cornerRadius = 16.dp)
         }
     }
 }

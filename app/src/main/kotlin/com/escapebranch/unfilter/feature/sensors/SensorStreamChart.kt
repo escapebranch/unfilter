@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.escapebranch.unfilter.engine.SensorInfo
 import java.util.Locale
@@ -59,7 +60,7 @@ fun SensorStreamChartSection(
     modifier: Modifier = Modifier,
 ) {
     if (uiState.error != null) {
-        Row(
+        Column(
             modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 12.dp)
@@ -67,32 +68,32 @@ fun SensorStreamChartSection(
                 .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f))
                 .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
                 .padding(16.dp),
-            verticalAlignment = Alignment.Top,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.WarningAmber,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.WarningAmber,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = "Sensor Initialization / Stream Message",
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error,
                     ),
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = uiState.error,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                        lineHeight = 19.sp,
-                    ),
-                )
             }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = uiState.error,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                    lineHeight = 1.4.em,
+                ),
+            )
         }
         return
     }
@@ -103,7 +104,7 @@ fun SensorStreamChartSection(
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .padding(horizontal = 20.dp, vertical = 24.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(MaterialTheme.colorScheme.surface)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f), RoundedCornerShape(20.dp))
@@ -237,22 +238,23 @@ private fun PedometerStreamView(uiState: SensorDetailUiState) {
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(100.dp)
-                .padding(horizontal = 20.dp),
+                .height(100.dp),
         ) {
             val count = uiState.stepHistory.size.coerceAtLeast(1)
             val slotW = size.width / count
             val barW = 6.dp.toPx().coerceAtMost(slotW * 0.7f)
             uiState.stepHistory.forEachIndexed { idx, value ->
-                val ratio = (value.toFloat() / maxStep.toFloat()).coerceIn(0f, 1f)
-                val barH = (ratio * size.height).coerceAtLeast(2.dp.toPx())
-                val x = idx * slotW + (slotW - barW) / 2f
-                drawRoundRect(
-                    color = barColor,
-                    topLeft = Offset(x, size.height - barH),
-                    size = Size(barW, barH),
-                    cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
-                )
+                if (value > 0) {
+                    val ratio = (value.toFloat() / maxStep.toFloat()).coerceIn(0f, 1f)
+                    val barH = (ratio * size.height).coerceAtLeast(2.dp.toPx())
+                    val x = idx * slotW + (slotW - barW) / 2f
+                    drawRoundRect(
+                        color = barColor,
+                        topLeft = Offset(x, size.height - barH),
+                        size = Size(barW, barH),
+                        cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+                    )
+                }
             }
         }
     }
@@ -272,7 +274,7 @@ private fun ProximityStreamView(uiState: SensorDetailUiState) {
                 .padding(horizontal = 20.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(if (isNear) primary.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.20f), RoundedCornerShape(16.dp))
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -367,7 +369,7 @@ private fun MultiAxisStreamView(uiState: SensorDetailUiState, unit: String) {
     )
 
     val values = uiState.currentValues
-    val magnitude = if (values.size >= 3) {
+    val magnitude = if (values.size == 3) {
         sqrt(values[0] * values[0] + values[1] * values[1] + values[2] * values[2])
     } else {
         null
@@ -402,6 +404,7 @@ private fun MultiAxisStreamView(uiState: SensorDetailUiState, unit: String) {
                             withStyle(
                                 SpanStyle(
                                     fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                                 ),
                             ) {
@@ -411,12 +414,13 @@ private fun MultiAxisStreamView(uiState: SensorDetailUiState, unit: String) {
                                 SpanStyle(
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace,
+                                    fontSize = 12.sp,
                                 ),
                             ) {
                                 append(String.format(Locale.US, "%.3f %s", value, unit))
                             }
                         },
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                     )
                 }
             }
@@ -427,6 +431,7 @@ private fun MultiAxisStreamView(uiState: SensorDetailUiState, unit: String) {
                         withStyle(
                             SpanStyle(
                                 fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                             ),
                         ) {
@@ -436,13 +441,14 @@ private fun MultiAxisStreamView(uiState: SensorDetailUiState, unit: String) {
                             SpanStyle(
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.primary,
                             ),
                         ) {
                             append(String.format(Locale.US, "%.3f %s", magnitude, unit))
                         }
                     },
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                 )
             }
         }
@@ -457,7 +463,7 @@ private fun SensorLineGraphCanvas(
     history: List<List<Double>>,
     fillGradient: Boolean,
 ) {
-    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f)
+    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.10f)
     val axisColors = listOf(
         MaterialTheme.colorScheme.primary,
         MaterialTheme.colorScheme.tertiary,
@@ -470,8 +476,7 @@ private fun SensorLineGraphCanvas(
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(150.dp)
-            .padding(horizontal = 20.dp),
+            .height(150.dp),
     ) {
         if (history.isEmpty()) return@Canvas
 

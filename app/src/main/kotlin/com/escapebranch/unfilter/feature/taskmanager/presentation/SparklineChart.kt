@@ -76,11 +76,24 @@ fun SparklineChart(
 
         val linePath = Path().apply {
             moveTo(points.first().x, points.first().y)
-            for (i in 0 until points.size - 1) {
-                val p0 = points[i]
-                val p1 = points[i + 1]
-                val cx = (p0.x + p1.x) / 2f
-                cubicTo(cx, p0.y, cx, p1.y, p1.x, p1.y)
+            if (points.size == 2) {
+                lineTo(points[1].x, points[1].y)
+            } else {
+                for (i in 0 until points.size - 1) {
+                    val p0 = if (i > 0) points[i - 1] else points[0]
+                    val p1 = points[i]
+                    val p2 = points[i + 1]
+                    val p3 = if (i < points.size - 2) points[i + 2] else p2
+
+                    cubicTo(
+                        p1.x + (p2.x - p0.x) / 6f,
+                        p1.y + (p2.y - p0.y) / 6f,
+                        p2.x - (p3.x - p1.x) / 6f,
+                        p2.y - (p3.y - p1.y) / 6f,
+                        p2.x,
+                        p2.y,
+                    )
+                }
             }
         }
 
@@ -112,7 +125,7 @@ fun SparklineChart(
 
         drawCircle(
             color = lineColor,
-            radius = 2.dp.toPx(),
+            radius = 2.5.dp.toPx(),
             center = points.last(),
         )
     }

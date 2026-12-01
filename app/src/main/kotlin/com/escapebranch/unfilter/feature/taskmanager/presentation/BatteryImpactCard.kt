@@ -20,17 +20,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.BatteryUnknown
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.BatteryAlert
-import androidx.compose.material.icons.rounded.BatteryUnknown
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.NightlightRound
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -48,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.escapebranch.unfilter.core.ui.AppIconImage
+import com.escapebranch.unfilter.core.ui.PremiumModalHeader
 import com.escapebranch.unfilter.engine.AppBatteryImpact
 import com.escapebranch.unfilter.engine.AppIconLoader
 import com.escapebranch.unfilter.engine.BatteryImpactData
@@ -61,6 +58,7 @@ import java.util.Locale
 fun BatteryImpactCard(
     batteryData: BatteryImpactData?,
     isLoading: Boolean,
+    errorMessage: String? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -73,7 +71,7 @@ fun BatteryImpactCard(
             .padding(start = 20.dp, end = 20.dp, bottom = 8.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), shape)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.50f), shape)
             .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -109,7 +107,9 @@ fun BatteryImpactCard(
                 ),
             )
             Spacer(modifier = Modifier.height(2.dp))
+            val isErr = errorMessage != null && batteryData == null
             val subtitle = when {
+                isErr -> "Unable to load data"
                 isLoading && batteryData == null -> "Loading battery data..."
                 batteryData != null && batteryData.apps.isNotEmpty() -> String.format(
                     Locale.US,
@@ -122,7 +122,11 @@ fun BatteryImpactCard(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    color = if (isErr) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    },
                     fontSize = 10.sp,
                 ),
             )
@@ -149,42 +153,16 @@ fun BatteryImpactSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.background,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        dragHandle = null,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Modal header matching PremiumModalHeader
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.BatteryAlert,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "Battery Impact",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close")
-                }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
+            PremiumModalHeader(
+                title = "Battery Impact",
+                icon = Icons.Rounded.BatteryAlert,
+                onClose = onDismiss,
+            )
 
             Column(
                 modifier = Modifier
@@ -329,7 +307,7 @@ private fun AppBatteryRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIconImage(
@@ -498,9 +476,15 @@ fun BatteryHistoryDialog(
                     CircularProgressIndicator()
                 }
             } else if (history.isEmpty()) {
-                Text("No 7-day battery history available.")
+                Text(
+                    text = "No battery history available",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    AppBatteryHistoryChart(history = history)
                     history.forEach { day ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -535,4 +519,62 @@ fun BatteryHistoryDialog(
             }
         },
     )
+}
+
+@Composable
+private fun AppBatteryHistoryChart(
+    history: List<DailyBatteryUsage>,
+    modifier: Modifier = Modifier,
+) {
+    val maxDrain = remember(history) {
+        history.maxOfOrNull { it.estimatedDrain }?.coerceIn(1.0, 15.0) ?: 1.0
+    }
+    val today = remember { java.time.LocalDate.now() }
+    val zone = remember { ZoneId.systemDefault() }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(80.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        history.forEach { day ->
+            val ratio = (day.estimatedDrain / maxDrain).coerceIn(0.0, 1.0).toFloat()
+            val dayDate = Instant.ofEpochMilli(day.dateMillis).atZone(zone).toLocalDate()
+            val isToday = dayDate == today
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Bottom,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(12.dp)
+                        .height((50f * ratio).coerceAtLeast(2f).dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(
+                            if (isToday) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.40f)
+                            },
+                        ),
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${dayDate.dayOfMonth}",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 8.sp,
+                        color = if (isToday) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                    ),
+                )
+            }
+        }
+    }
 }

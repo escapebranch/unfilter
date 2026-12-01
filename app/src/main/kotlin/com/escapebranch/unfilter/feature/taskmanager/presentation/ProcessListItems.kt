@@ -16,10 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,12 +29,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.escapebranch.unfilter.core.theme.TaskManagerTokens
 import com.escapebranch.unfilter.core.ui.AppIconImage
+import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.engine.ActiveApp
 import com.escapebranch.unfilter.engine.AndroidProcess
 import com.escapebranch.unfilter.engine.AppIconLoader
 import com.escapebranch.unfilter.feature.taskmanager.domain.ProcessWithHistory
-import com.escapebranch.unfilter.feature.taskmanager.domain.ResourceTrend
 
 @Composable
 fun ProcessSectionHeader(
@@ -107,12 +104,24 @@ fun EnhancedProcessItem(
     val intensity = processWithHistory.intensityLevel
     val shouldGlow = processWithHistory.shouldGlow
     val intensityColor = TaskManagerIntensityPalette.colorForLevel(intensity)
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(16.dp)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .then(
+                if (shouldGlow) {
+                    Modifier.softShadow(
+                        color = intensityColor.copy(alpha = 0.15f),
+                        blurRadius = 4.dp,
+                        offsetY = 0.dp,
+                        cornerRadius = 16.dp,
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .border(
@@ -120,11 +129,11 @@ fun EnhancedProcessItem(
                 color = if (shouldGlow) {
                     intensityColor.copy(alpha = 0.5f)
                 } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.10f)
                 },
                 shape = shape,
             )
-            .padding(12.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // PID badge
@@ -191,52 +200,31 @@ fun EnhancedProcessItem(
             }
         }
 
-        Spacer(modifier = Modifier.width(4.dp))
-        SparklineChart(
-            data = processWithHistory.cpuHistory,
-            lineColor = intensityColor,
-            width = 50.dp,
-            height = 20.dp,
-        )
         Spacer(modifier = Modifier.width(8.dp))
+        SparklineChart(
+            data = processWithHistory.cpuHistory.ifEmpty { listOf(processWithHistory.currentCpu) },
+            lineColor = intensityColor,
+            width = TaskManagerTokens.sparklineWidth,
+            height = TaskManagerTokens.sparklineHeight,
+        )
+        Spacer(modifier = Modifier.width(12.dp))
 
-        // Stats column
+        // Stats column matching Flutter
         Column(horizontalAlignment = Alignment.End) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "${process.cpu}%",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        color = if (processWithHistory.currentCpu > 5.0) {
-                            intensityColor
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                    ),
-                )
-                when (processWithHistory.cpuTrend) {
-                    ResourceTrend.RISING -> Icon(
-                        imageVector = Icons.Rounded.ArrowUpward,
-                        contentDescription = null,
-                        modifier = Modifier.size(12.dp),
-                        tint = Color(0xFFF44336),
-                    )
-                    ResourceTrend.FALLING -> Icon(
-                        imageVector = Icons.Rounded.ArrowDownward,
-                        contentDescription = null,
-                        modifier = Modifier.size(12.dp),
-                        tint = Color(0xFF4CAF50),
-                    )
-                    ResourceTrend.STABLE -> Unit
-                }
-            }
             Text(
-                text = process.formattedMemory,
+                text = "${process.cpu}%",
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = intensityColor,
+                ),
+            )
+            Text(
+                text = "CPU",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 8.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.60f),
                 ),
             )
         }
@@ -257,10 +245,10 @@ fun UserAppItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 5.dp)
+            .padding(horizontal = 20.dp, vertical = 6.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f), shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.20f), shape)
             .clickable(onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -268,8 +256,9 @@ fun UserAppItem(
         AppIconImage(
             packageName = app.packageName,
             iconLoader = iconLoader,
-            size = 40.dp,
-            cornerRadius = 20.dp,
+            size = TaskManagerTokens.appIconSize,
+            isCircular = true,
+            whiteBackdrop = true,
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {

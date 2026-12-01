@@ -89,7 +89,7 @@ data class SensorDetailUiState(
     val sensorName: String = "Sensor",
     val requiredPermission: String? = null,
     val isStreaming: Boolean = true,
-    val isWaitingForData: Boolean = false,
+    val isWaitingForData: Boolean = true,
     val error: String? = null,
     val currentValues: List<Double> = emptyList(),
     val history: List<List<Double>> = emptyList(),
