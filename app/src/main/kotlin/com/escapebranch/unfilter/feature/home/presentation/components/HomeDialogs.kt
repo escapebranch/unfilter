@@ -390,7 +390,7 @@ private fun ModalOptionTile(
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(
-                if (isDark) Color.White.copy(alpha = 0.05f) else Color.Gray.copy(alpha = 0.05f),
+                if (isDark) Color.White.copy(alpha = 0.05f) else Color(0xFF9E9E9E).copy(alpha = 0.05f),
             )
             .border(
                 width = 1.dp,
@@ -485,7 +485,7 @@ fun VersionGateOverlay(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "The update has been downloaded. Restart the app to apply it.",
-                color = Color.Gray,
+                color = Color(0xFF9E9E9E),
                 fontSize = 13.sp,
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -528,7 +528,7 @@ fun VersionGateOverlay(
                 Spacer(modifier = Modifier.width(12.dp))
                 Text("Downloading update...", color = Color.White, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.weight(1f))
-                Text("${(progress * 100).toInt()}%", color = Color.Gray, fontSize = 12.sp)
+                Text("${(progress * 100).toInt()}%", color = Color(0xFF9E9E9E), fontSize = 12.sp)
             }
             Spacer(modifier = Modifier.height(12.dp))
             LinearProgressIndicator(
@@ -570,7 +570,7 @@ fun VersionGateOverlay(
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "Dismiss",
-                    tint = Color.Gray,
+                    tint = Color(0xFF9E9E9E),
                     modifier = Modifier.size(20.dp).clickable(onClick = onDismiss),
                 )
             }
