@@ -67,7 +67,8 @@ android {
             )
         }
         debug {
-            applicationIdSuffix = ""
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
         }
     }
 
