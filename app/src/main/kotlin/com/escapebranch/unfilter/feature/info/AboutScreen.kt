@@ -49,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -112,6 +113,11 @@ data class AboutUiState(
 )
 
 @HiltViewModel
+class ExternalActionsViewModel @Inject constructor(
+    val actionsManager: AppActionsManager,
+) : ViewModel()
+
+@HiltViewModel
 class AboutViewModel @Inject constructor(
     val actionsManager: AppActionsManager,
     private val updateManager: UpdateManager,
@@ -137,8 +143,11 @@ class AboutViewModel @Inject constructor(
         }
     }
 
-    fun triggerPlayUpdate(launcher: ActivityResultLauncher<IntentSenderRequest>) {
-        updateManager.startFlexibleUpdate(launcher)
+    fun triggerPlayUpdate(
+        launcher: ActivityResultLauncher<IntentSenderRequest>,
+        onResult: (started: Boolean, error: String?) -> Unit = { _, _ -> },
+    ) {
+        updateManager.startFlexibleUpdate(launcher, onResult)
     }
 }
 
@@ -162,8 +171,11 @@ fun AboutScreen(
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val topBarClearance = statusTop + 62.dp
 
-    val isUpdateAvailable = uiState.updateInfo.availability == InAppUpdateAvailability.AVAILABLE ||
-        uiState.releaseNotes?.isUpdateAvailable == true
+    val isUpdateAvailable = uiState.updateInfo.availability == InAppUpdateAvailability.AVAILABLE
+    val isPlayUpdateReady = uiState.updateInfo.availability == InAppUpdateAvailability.AVAILABLE &&
+        uiState.updateInfo.isFlexibleUpdateAllowed
+    val showBanner = isUpdateAvailable ||
+        (uiState.releaseNotes != null && uiState.releaseNotes?.isUpdateAvailable != true)
     val hazeState = rememberHazeState()
 
     CompositionLocalProvider(LocalHazeState provides hazeState) {
@@ -262,11 +274,13 @@ fun AboutScreen(
                 Spacer(modifier = Modifier.height(24.dp))
             }
 
-            if (isUpdateAvailable || uiState.releaseNotes != null) {
+            if (showBanner) {
                 item(key = "update_banner") {
+                    val notes = uiState.releaseNotes
                     UpdateBannerCard(
-                        version = uiState.releaseNotes?.latestVersion?.substringBefore('+') ?: uiState.versionName,
-                        changeCount = (uiState.releaseNotes?.features?.size ?: 0) + (uiState.releaseNotes?.fixes?.size ?: 0),
+                        version = notes?.latestVersion?.substringBefore('+') ?: uiState.versionName,
+                        featureCount = notes?.features?.size ?: 0,
+                        fixCount = notes?.fixes?.size ?: 0,
                         isUpdateAvailable = isUpdateAvailable,
                         onClick = { showReleaseNotes = true },
                     )
@@ -401,10 +415,14 @@ fun AboutScreen(
         ReleaseNotesBottomSheet(
             notes = uiState.releaseNotes,
             isLoading = uiState.isLoadingNotes,
-            isPlayUpdateAvailable = uiState.updateInfo.availability == InAppUpdateAvailability.AVAILABLE,
+            isPlayUpdateAvailable = isPlayUpdateReady,
             onRefresh = { viewModel.loadReleaseNotes(forceRefresh = true) },
             onDownload = { url -> viewModel.actionsManager.openUrl(url) },
-            onPlayUpdate = { viewModel.triggerPlayUpdate(updateLauncher) },
+            onPlayUpdate = { onComplete ->
+                viewModel.triggerPlayUpdate(updateLauncher) { started, _ ->
+                    onComplete(started)
+                }
+            },
             onDismiss = { showReleaseNotes = false },
         )
     }
@@ -451,7 +469,8 @@ private fun AboutInfoRow(label: String, value: String) {
 @Composable
 private fun UpdateBannerCard(
     version: String,
-    changeCount: Int,
+    featureCount: Int,
+    fixCount: Int,
     isUpdateAvailable: Boolean,
     onClick: () -> Unit,
 ) {
@@ -551,9 +570,12 @@ private fun UpdateBannerCard(
                 }
             }
             Spacer(modifier = Modifier.height(4.dp))
+            val changeCount = featureCount + fixCount
             Text(
                 text = when {
-                    isUpdateAvailable -> "Tap to see what changed"
+                    isUpdateAvailable && changeCount > 0 ->
+                        "$featureCount new features · $fixCount fixes — tap to update"
+                    isUpdateAvailable -> "A new update is available — tap to update"
                     changeCount > 0 -> "$changeCount ${if (changeCount == 1) "change" else "changes"} in this release"
                     else -> "See the latest release notes"
                 },
@@ -650,7 +672,7 @@ private fun ReleaseNotesBottomSheet(
     isPlayUpdateAvailable: Boolean,
     onRefresh: () -> Unit,
     onDownload: (String) -> Unit,
-    onPlayUpdate: () -> Unit,
+    onPlayUpdate: (onComplete: (Boolean) -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -720,6 +742,13 @@ private fun ReleaseNotesBottomSheet(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                             ),
                         )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        TextButton(onClick = onRefresh) {
+                            Text(
+                                text = stringResource(R.string.retry_label),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
                     }
                 }
                 else -> {
@@ -852,7 +881,10 @@ private fun ReleaseNotesBottomSheet(
                             Button(
                                 onClick = {
                                     isStartingPlayUpdate = true
-                                    onPlayUpdate()
+                                    onPlayUpdate { started ->
+                                        isStartingPlayUpdate = false
+                                        if (started) onDismiss()
+                                    }
                                 },
                                 enabled = !isStartingPlayUpdate,
                                 modifier = Modifier

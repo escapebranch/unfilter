@@ -147,6 +147,7 @@ fun BatteryImpactSheet(
     iconLoader: AppIconLoader,
     onSelectAppForHistory: (AppBatteryImpact) -> Unit,
     onDismiss: () -> Unit,
+    errorMessage: String? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -196,9 +197,9 @@ fun BatteryImpactSheet(
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "No battery data available",
+                                text = errorMessage?.let { "Error: $it" } ?: "No battery data available",
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (errorMessage != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),
                             )
                             Spacer(modifier = Modifier.height(4.dp))

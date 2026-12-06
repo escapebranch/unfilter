@@ -60,9 +60,9 @@ import com.escapebranch.unfilter.engine.AppActionsManager
 @Composable
 fun HowItWorksScreen(
     onBack: () -> Unit,
-    aboutViewModel: AboutViewModel = hiltViewModel(),
+    externalActionsViewModel: ExternalActionsViewModel = hiltViewModel(),
 ) {
-    val actionsManager: AppActionsManager = aboutViewModel.actionsManager
+    val actionsManager: AppActionsManager = externalActionsViewModel.actionsManager
     val listState = rememberLazyListState()
     val isScrolling by remember { derivedStateOf { listState.isScrollInProgress } }
 

@@ -53,9 +53,9 @@ import com.escapebranch.unfilter.core.ui.TopShadowGradient
 @Composable
 fun PrivacyScreen(
     onBack: () -> Unit,
-    aboutViewModel: AboutViewModel = hiltViewModel(),
+    externalActionsViewModel: ExternalActionsViewModel = hiltViewModel(),
 ) {
-    val actionsManager = aboutViewModel.actionsManager
+    val actionsManager = externalActionsViewModel.actionsManager
     val listState = rememberLazyListState()
     val isScrolling by remember { derivedStateOf { listState.isScrollInProgress } }
 

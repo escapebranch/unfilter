@@ -102,21 +102,33 @@ class UpdateManager @Inject constructor(
         }
     }
 
-    fun startFlexibleUpdate(launcher: ActivityResultLauncher<IntentSenderRequest>) {
-        appUpdateManager.appUpdateInfo.addOnSuccessListener { info ->
-            if (info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) {
-                registerInstallStateListener()
-                try {
-                    appUpdateManager.startUpdateFlowForResult(
-                        info,
-                        launcher,
-                        AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE),
-                    )
-                } catch (e: Exception) {
-                    Log.e(TAG, "[UpdateManager] ERROR: Failed to start flexible update: ${e.message}", e)
+    fun startFlexibleUpdate(
+        launcher: ActivityResultLauncher<IntentSenderRequest>,
+        onResult: (started: Boolean, error: String?) -> Unit = { _, _ -> },
+    ) {
+        appUpdateManager.appUpdateInfo
+            .addOnSuccessListener { info ->
+                if (info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) {
+                    registerInstallStateListener()
+                    try {
+                        appUpdateManager.startUpdateFlowForResult(
+                            info,
+                            launcher,
+                            AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE),
+                        )
+                        onResult(true, null)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "[UpdateManager] ERROR: Failed to start flexible update: ${e.message}", e)
+                        onResult(false, e.message)
+                    }
+                } else {
+                    onResult(false, "Update is no longer available")
                 }
             }
-        }
+            .addOnFailureListener { e ->
+                Log.w(TAG, "[UpdateManager] WARN: Failed to resolve Play update flow: ${e.message}")
+                onResult(false, e.message)
+            }
     }
 
     fun handleOnResume(launcher: ActivityResultLauncher<IntentSenderRequest>) {

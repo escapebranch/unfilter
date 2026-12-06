@@ -133,12 +133,15 @@ class CommunityViewModel @Inject constructor(
     fun loadContributors() {
         viewModelScope.launch {
             _contributorsState.update { it.copy(isLoading = true, hasError = false) }
-            try {
-                val list = communityRepository.getContributors()
-                _contributorsState.update { CommunityUiState(isLoading = false, items = list, hasError = false) }
-            } catch (_: Exception) {
-                _contributorsState.update { it.copy(isLoading = false, hasError = true) }
-            }
+            val result = communityRepository.fetchContributorsResult()
+            result.fold(
+                onSuccess = { list ->
+                    _contributorsState.update { CommunityUiState(isLoading = false, items = list, hasError = false) }
+                },
+                onFailure = {
+                    _contributorsState.update { it.copy(isLoading = false, hasError = true) }
+                },
+            )
         }
     }
 
@@ -149,12 +152,16 @@ class CommunityViewModel @Inject constructor(
                 return@launch
             }
             _sponsorsState.update { it.copy(isLoading = true, hasError = false) }
+            var anyFailed = false
             val loaded = withContext(Dispatchers.IO) {
                 PUBLIC_SPONSOR_USERNAMES.mapNotNull { username ->
                     try {
                         val req = Request.Builder().url("https://api.github.com/users/$username").build()
                         okHttpClient.newCall(req).execute().use { resp ->
-                            if (!resp.isSuccessful) return@use null
+                            if (!resp.isSuccessful) {
+                                anyFailed = true
+                                return@use null
+                            }
                             val body = resp.body?.string().orEmpty()
                             val parsed = json.decodeFromString<Map<String, kotlinx.serialization.json.JsonElement>>(body)
                             val login = parsed["login"]?.toString()?.trim('"').orEmpty()
@@ -168,11 +175,16 @@ class CommunityViewModel @Inject constructor(
                             }
                         }
                     } catch (_: Exception) {
+                        anyFailed = true
                         null
                     }
                 }.sortedBy { it.login.lowercase() }
             }
-            _sponsorsState.value = CommunityUiState(isLoading = false, items = loaded, hasError = false)
+            _sponsorsState.value = CommunityUiState(
+                isLoading = false,
+                items = loaded,
+                hasError = anyFailed && loaded.isEmpty(),
+            )
         }
     }
 }
@@ -391,7 +403,23 @@ fun ContributorsScreen(
             when {
                 state.isLoading -> {
                     items(4) {
-                        ShimmerBox(modifier = Modifier.height(180.dp), cornerRadius = 18.dp)
+                        Box(
+                            modifier = Modifier
+                                .height(180.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .border(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                                    shape = RoundedCornerShape(18.dp),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        }
                     }
                 }
                 state.hasError -> {

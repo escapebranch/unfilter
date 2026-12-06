@@ -26,6 +26,12 @@ class SensorDiagnosticsManager @Inject constructor(
 
     companion object {
         private const val TAG = "SensorDiagManager"
+
+        fun permissionDisplayName(permission: String): String = when (permission) {
+            android.Manifest.permission.ACTIVITY_RECOGNITION -> "Activity Recognition"
+            android.Manifest.permission.BODY_SENSORS -> "Body Sensors"
+            else -> permission.substringAfterLast('.')
+        }
     }
 
     class SensorException(val code: String, override val message: String) : Exception(message)
@@ -174,7 +180,7 @@ class SensorDiagnosticsManager @Inject constructor(
                         android.Manifest.permission.ACTIVITY_RECOGNITION,
                     ) != PackageManager.PERMISSION_GRANTED
                 ) {
-                    return "Activity Recognition permission is required to access Step Sensors."
+                    return android.Manifest.permission.ACTIVITY_RECOGNITION
                 }
             }
         }
@@ -184,7 +190,7 @@ class SensorDiagnosticsManager @Inject constructor(
                     android.Manifest.permission.BODY_SENSORS,
                 ) != PackageManager.PERMISSION_GRANTED
             ) {
-                return "Body Sensors permission is required to access Heart Rate sensors."
+                return android.Manifest.permission.BODY_SENSORS
             }
         }
         return null

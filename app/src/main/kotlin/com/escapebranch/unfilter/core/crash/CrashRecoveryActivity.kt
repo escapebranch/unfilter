@@ -15,13 +15,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -30,12 +30,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.automirrored.rounded.Dvr
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -46,7 +48,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,7 +69,10 @@ import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.logging.LoggingService
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.theme.UnfilterTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Completely DI-independent crash recovery activity.
@@ -147,6 +156,8 @@ private fun CrashRecoveryScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val isDark = LocalIsDarkTheme.current
+    var showLogsDialog by remember { mutableStateOf(false) }
+    var persistedLogsText by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -155,8 +166,7 @@ private fun CrashRecoveryScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .safeDrawingPadding()
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = 24.dp, vertical = 24.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -275,14 +285,17 @@ private fun CrashRecoveryScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 CrashActionButton(
-                    icon = Icons.Outlined.FolderZip,
-                    label = stringResource(R.string.export_logs),
+                    icon = Icons.AutoMirrored.Outlined.Article,
+                    label = stringResource(R.string.view_logs),
                     isPrimary = false,
                     modifier = Modifier.weight(1f),
                     onClick = {
                         scope.launch {
-                            val file = LoggingService.exportLogsZip(context)
-                            onExportLogs(file)
+                            persistedLogsText = withContext(Dispatchers.IO) {
+                                val file = File(context.cacheDir, "logs/last_crash.log")
+                                if (file.exists()) file.readText(Charsets.UTF_8) else trace
+                            }
+                            showLogsDialog = true
                         }
                     },
                 )
@@ -295,10 +308,31 @@ private fun CrashRecoveryScreen(
                 )
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+
+            CrashActionButton(
+                icon = Icons.Outlined.FolderZip,
+                label = stringResource(R.string.export_logs),
+                isPrimary = true,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    scope.launch {
+                        val file = LoggingService.exportLogsZip(context)
+                        onExportLogs(file)
+                    }
+                },
+            )
+
             Spacer(modifier = Modifier.height(16.dp))
 
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                TextButton(onClick = onRestart) {
+                TextButton(
+                    onClick = onRestart,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = null,
@@ -313,6 +347,37 @@ private fun CrashRecoveryScreen(
             }
         }
     }
+
+    if (showLogsDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogsDialog = false },
+            title = { Text(stringResource(R.string.logs_title), fontWeight = FontWeight.Bold) },
+            text = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(340.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    SelectionContainer {
+                        Text(
+                            text = persistedLogsText ?: trace,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp,
+                                lineHeight = 14.sp,
+                            ),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLogsDialog = false }) {
+                    Text(stringResource(android.R.string.ok))
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -326,7 +391,7 @@ private fun CrashActionButton(
     val isDark = LocalIsDarkTheme.current
     val bg = when {
         isPrimary -> MaterialTheme.colorScheme.primary
-        isDark -> Color(0xFF262626)
+        isDark -> Color(0xFF424242)
         else -> Color(0xFFEEEEEE)
     }
     val fg = if (isPrimary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
@@ -337,6 +402,7 @@ private fun CrashActionButton(
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg),
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(8.dp))

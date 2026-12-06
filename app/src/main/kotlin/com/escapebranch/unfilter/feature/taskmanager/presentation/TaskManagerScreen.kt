@@ -204,7 +204,7 @@ fun TaskManagerScreen(
                         }
 
                         val procError = uiState.processError
-                        if (procError != null && filteredProcesses.isEmpty() && filteredActiveApps.isEmpty()) {
+                        if (procError != null && uiState.hasUsagePermission && filteredProcesses.isEmpty() && filteredActiveApps.isEmpty()) {
                             item(key = "error_state") {
                                 Column(
                                     modifier = Modifier
@@ -357,6 +357,7 @@ fun TaskManagerScreen(
             iconLoader = viewModel.iconLoader,
             onSelectAppForHistory = viewModel::loadAppBatteryHistory,
             onDismiss = { showBatterySheet = false },
+            errorMessage = uiState.batteryError,
         )
     }
 

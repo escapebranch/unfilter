@@ -327,11 +327,14 @@ fun HomeScreen(
                     scope.launch {
                         try {
                             val zipFile = LoggingService.exportLogsZip(context)
-                            viewModel.actionsManager.shareFile(
+                            val shared = viewModel.actionsManager.shareFile(
                                 file = zipFile,
                                 mimeType = "application/zip",
                                 subject = shareLogsSubject,
                             )
+                            if (!shared) {
+                                snackbarHostState.showSnackbar("Failed to export logs: No share handler available")
+                            }
                         } catch (e: Exception) {
                             snackbarHostState.showSnackbar("Failed to export logs: ${e.message}")
                         }

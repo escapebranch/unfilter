@@ -104,7 +104,7 @@ fun EnhancedProcessItem(
     val intensity = processWithHistory.intensityLevel
     val shouldGlow = processWithHistory.shouldGlow
     val intensityColor = TaskManagerIntensityPalette.colorForLevel(intensity)
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
 
     Row(
         modifier = modifier
@@ -116,7 +116,7 @@ fun EnhancedProcessItem(
                         color = intensityColor.copy(alpha = 0.15f),
                         blurRadius = 4.dp,
                         offsetY = 0.dp,
-                        cornerRadius = 16.dp,
+                        cornerRadius = 12.dp,
                     )
                 } else {
                     Modifier
@@ -133,7 +133,7 @@ fun EnhancedProcessItem(
                 },
                 shape = shape,
             )
-            .padding(16.dp),
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // PID badge

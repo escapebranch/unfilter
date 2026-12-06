@@ -129,11 +129,14 @@ object LoggingService {
                 for (entry in currentLogs) {
                     appendLine(entry.toString())
                 }
-            } else {
-                val lastCrash = File(logsDir, "last_crash.log")
-                if (lastCrash.exists()) {
-                    appendLine(lastCrash.readText(Charsets.UTF_8))
+            }
+            val lastCrash = File(logsDir, "last_crash.log")
+            if (lastCrash.exists()) {
+                if (currentLogs.isNotEmpty()) {
+                    appendLine()
+                    appendLine("=== Persisted Crash Snapshot ===")
                 }
+                appendLine(lastCrash.readText(Charsets.UTF_8))
             }
         }
 

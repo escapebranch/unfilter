@@ -155,20 +155,16 @@ class DeeplinkTesterViewModel @Inject constructor(
     }
 
     fun parseFullUrl(raw: String) {
-        val trimmed = raw.trim()
-        val parsed = runCatching { Uri.parse(trimmed) }.getOrNull()
-        val scheme = parsed?.scheme.orEmpty()
-        if (parsed != null && scheme.isNotEmpty()) {
-            _uiState.update {
-                it.copy(
-                    fullUrlInput = "",
-                    scheme = scheme,
-                    host = parsed.host.orEmpty(),
-                    path = parsed.path.orEmpty(),
-                    query = parsed.query.orEmpty(),
-                    fragment = parsed.fragment.orEmpty(),
-                )
-            }
+        val parsed = parseDeeplinkComponents(raw) ?: return
+        _uiState.update {
+            it.copy(
+                fullUrlInput = "",
+                scheme = parsed.scheme,
+                host = parsed.host,
+                path = parsed.path,
+                query = parsed.query,
+                fragment = parsed.fragment,
+            )
         }
     }
 
@@ -688,7 +684,8 @@ fun DeeplinkTesterScreen(
                         )
                         .padding(16.dp),
                 ) {
-                    if (uri == null) {
+                    val parsedDetails = if (uri != null) parseDeeplinkComponents(previewUrl) else null
+                    if (uri == null || parsedDetails == null) {
                         Text(
                             text = stringResource(R.string.deeplink_parsed_empty),
                             style = MaterialTheme.typography.bodyMedium.copy(
@@ -701,16 +698,15 @@ fun DeeplinkTesterScreen(
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        ParsedRow(stringResource(R.string.deeplink_label_scheme), uri.scheme.orEmpty())
-                        ParsedRow(stringResource(R.string.deeplink_label_host), uri.host?.takeIf { it.isNotEmpty() } ?: "-")
-                        ParsedRow(stringResource(R.string.deeplink_label_path), uri.path?.takeIf { it.isNotEmpty() } ?: "/")
-                        val queryStr = uri.query
-                        if (!queryStr.isNullOrEmpty()) {
-                            ParsedRow(stringResource(R.string.deeplink_label_query), queryStr)
+                        ParsedRow(stringResource(R.string.deeplink_label_scheme), parsedDetails.scheme)
+                        ParsedRow(stringResource(R.string.deeplink_label_host), parsedDetails.host.ifEmpty { "-" })
+                        ParsedRow(stringResource(R.string.deeplink_label_path), parsedDetails.path.ifEmpty { "/" })
+                        if (parsedDetails.query.isNotEmpty()) {
+                            ParsedRow(stringResource(R.string.deeplink_label_query), parsedDetails.query)
                         }
                         ParsedRow(
                             stringResource(R.string.deeplink_label_fragment),
-                            uri.fragment?.takeIf { it.isNotEmpty() } ?: "-",
+                            parsedDetails.fragment.ifEmpty { "-" },
                         )
                     }
                 }
@@ -939,4 +935,66 @@ private fun ExampleLinkCard(
             )
         }
     }
+}
+
+data class ParsedDeeplinkComponents(
+    val scheme: String,
+    val host: String,
+    val path: String,
+    val query: String,
+    val fragment: String,
+)
+
+fun parseDeeplinkComponents(rawUrl: String): ParsedDeeplinkComponents? {
+    val trimmed = rawUrl.trim()
+    val colonIdx = trimmed.indexOf(':')
+    if (colonIdx <= 0) return null
+    val scheme = trimmed.substring(0, colonIdx)
+    if (!scheme.all { it.isLetterOrDigit() || it == '+' || it == '-' || it == '.' }) {
+        return null
+    }
+
+    var rest = trimmed.substring(colonIdx + 1)
+    val hashIdx = rest.indexOf('#')
+    val fragment = if (hashIdx >= 0) {
+        val frag = rest.substring(hashIdx + 1)
+        rest = rest.substring(0, hashIdx)
+        frag
+    } else {
+        ""
+    }
+
+    val queryIdx = rest.indexOf('?')
+    val query = if (queryIdx >= 0) {
+        val q = rest.substring(queryIdx + 1)
+        rest = rest.substring(0, queryIdx)
+        q
+    } else {
+        ""
+    }
+
+    val host: String
+    val path: String
+    if (rest.startsWith("//")) {
+        val afterSlashes = rest.substring(2)
+        val slashIdx = afterSlashes.indexOf('/')
+        if (slashIdx >= 0) {
+            host = afterSlashes.substring(0, slashIdx)
+            path = afterSlashes.substring(slashIdx)
+        } else {
+            host = afterSlashes
+            path = ""
+        }
+    } else {
+        host = ""
+        path = rest
+    }
+
+    return ParsedDeeplinkComponents(
+        scheme = scheme,
+        host = host,
+        path = path,
+        query = query,
+        fragment = fragment,
+    )
 }

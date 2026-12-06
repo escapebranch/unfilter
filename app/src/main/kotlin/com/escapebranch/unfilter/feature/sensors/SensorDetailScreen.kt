@@ -49,10 +49,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.PremiumAppBar
 import com.escapebranch.unfilter.core.ui.SectionContainer
 import com.escapebranch.unfilter.core.ui.TopShadowGradient
+import com.escapebranch.unfilter.engine.SensorDiagnosticsManager
 
 @Composable
 fun SensorDetailScreen(
@@ -81,6 +84,13 @@ fun SensorDetailScreen(
         ) {
             viewModel.onPermissionGranted()
         }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.startStream()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        viewModel.stopStream()
     }
 
     val sensor = uiState.sensor
@@ -202,7 +212,7 @@ fun SensorDetailScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Grant $perm to stream live hardware events from this sensor.",
+                            text = "Grant ${SensorDiagnosticsManager.permissionDisplayName(perm)} permission to stream live hardware events from this sensor.",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             ),

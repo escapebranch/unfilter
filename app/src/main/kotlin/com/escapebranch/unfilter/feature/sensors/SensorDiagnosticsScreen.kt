@@ -226,9 +226,13 @@ fun SensorDiagnosticsScreen(
                             ),
                         ) {
                             items(
-                                items = filteredSensors,
-                                key = { "${it.type}_${it.name}_${it.vendor}" },
-                            ) { sensor ->
+                                count = filteredSensors.size,
+                                key = { idx ->
+                                    val sensor = filteredSensors[idx]
+                                    "${idx}_${sensor.type}_${sensor.name}"
+                                },
+                            ) { idx ->
+                                val sensor = filteredSensors[idx]
                                 SensorListCard(
                                     sensor = sensor,
                                     onClick = { onSensorClick(sensor) },

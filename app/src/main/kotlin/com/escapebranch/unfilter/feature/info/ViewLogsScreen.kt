@@ -150,11 +150,14 @@ class ViewLogsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val zipFile = LoggingService.exportLogsZip(context)
-                actionsManager.shareFile(
+                val shared = actionsManager.shareFile(
                     file = zipFile,
                     mimeType = "application/zip",
                     subject = subject,
                 )
+                if (!shared) {
+                    onError("No share handler available")
+                }
             } catch (e: Exception) {
                 onError(e.message ?: "Export failed")
             }
@@ -242,7 +245,7 @@ fun ViewLogsScreen(
                     if (uiState.isSelectionMode) {
                         IconButton(
                             onClick = {
-                                val text = filteredLogs
+                                val text = logs
                                     .filter { it.id in uiState.selectedIds }
                                     .joinToString("\n") { it.toString() }
                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -393,7 +396,7 @@ fun ViewLogsScreen(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "No logs yet",
+                            text = if (logs.isEmpty()) "No logs yet" else "No matching logs",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             ),

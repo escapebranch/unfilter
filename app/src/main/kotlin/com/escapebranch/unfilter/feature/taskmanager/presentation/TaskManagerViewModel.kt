@@ -92,7 +92,11 @@ class TaskManagerViewModel @Inject constructor(
 
     fun setPollingActive(active: Boolean) {
         if (active) {
+            val previouslyGranted = _uiState.value.hasUsagePermission
             refreshPermission()
+            if (!previouslyGranted && _uiState.value.hasUsagePermission) {
+                loadBatteryImpact()
+            }
             startPolling()
         } else {
             stopPolling()
