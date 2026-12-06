@@ -24,5 +24,29 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run Unit Tests, Lint & Release Check
+      - name: Decode Release Keystore
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/app/unfilter-release.jks"
+            test -s "${{ github.workspace }}/app/unfilter-release.jks"
+            echo "has_keystore=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_keystore=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Unit Tests, Lint & Signed Release Check
+        if: steps.keystore.outputs.has_keystore == 'true'
+        env:
+          REQUIRE_RELEASE_SIGNING: "true"
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/app/unfilter-release.jks
+          ANDROID_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease --console=plain
+
+      - name: Run Unit Tests, Lint & Debug Build (No Secrets)
+        if: steps.keystore.outputs.has_keystore != 'true'
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain

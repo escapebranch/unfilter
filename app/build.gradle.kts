@@ -36,36 +36,51 @@ android {
     val hasPropKeystore = !storeFilePath.isNullOrBlank() && rootProject.file(storeFilePath).exists()
     val hasReleaseSigning = hasEnvKeystore || hasPropKeystore
 
-    if (!hasReleaseSigning && System.getenv("REQUIRE_RELEASE_SIGNING") == "true") {
-        throw GradleException("Release keystore is required when REQUIRE_RELEASE_SIGNING=true.")
+    val releasePackagingTasks = setOf(
+        "assembleRelease",
+        "bundleRelease",
+        "packageRelease",
+        "signReleaseBundle",
+    )
+    val isReleasePackagingRequested = gradle.startParameter.taskNames.any { taskName ->
+        val simpleName = taskName.substringAfterLast(':')
+        simpleName in releasePackagingTasks || simpleName.equals("build", ignoreCase = true)
+    }
+    val requireReleaseSigning =
+        System.getenv("REQUIRE_RELEASE_SIGNING") == "true" ||
+            (System.getenv("CI") == "true" && isReleasePackagingRequested)
+
+    if (!hasReleaseSigning && requireReleaseSigning) {
+        throw GradleException(
+            "Release keystore is required for CI or release signing builds (set ANDROID_KEYSTORE_PATH or key.properties)."
+        )
     }
 
     signingConfigs {
-        if (hasReleaseSigning) {
-            create("release") {
-                if (hasEnvKeystore) {
-                    storeFile = file(keystorePath!!)
-                    storePassword = System.getenv("ANDROID_STORE_PASSWORD")
-                    keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-                    keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
-                } else {
-                    storeFile = rootProject.file(storeFilePath!!)
-                    storePassword = keystoreProperties.getProperty("storePassword")
-                    keyAlias = keystoreProperties.getProperty("keyAlias")
-                    keyPassword = keystoreProperties.getProperty("keyPassword")
-                }
+        create("release") {
+            if (hasEnvKeystore) {
+                storeFile = file(keystorePath!!)
+                storePassword = System.getenv("ANDROID_STORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            } else if (hasPropKeystore) {
+                storeFile = rootProject.file(storeFilePath!!)
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            } else {
+                val debug = getByName("debug")
+                storeFile = debug.storeFile
+                storePassword = debug.storePassword
+                keyAlias = debug.keyAlias
+                keyPassword = debug.keyPassword
             }
         }
     }
 
     buildTypes {
         release {
-            val debugSigning = signingConfigs.getByName("debug")
-            signingConfig = when {
-                hasReleaseSigning -> signingConfigs.getByName("release")
-                debugSigning.storeFile?.exists() == true -> debugSigning
-                else -> null
-            }
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
