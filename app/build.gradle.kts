@@ -46,8 +46,8 @@ android {
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
-            } else if (System.getenv("CI") == "true") {
-                throw GradleException("Release keystore is required when building in CI.")
+            } else if (System.getenv("REQUIRE_RELEASE_SIGNING") == "true") {
+                throw GradleException("Release keystore is required when REQUIRE_RELEASE_SIGNING=true.")
             } else {
                 val debug = getByName("debug")
                 storeFile = debug.storeFile
