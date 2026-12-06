@@ -25,6 +25,7 @@ local.properties
 
 # Keystore / signing secrets
 key.properties
+play_store_config.json
 *.jks
 *.keystore
 *.b64

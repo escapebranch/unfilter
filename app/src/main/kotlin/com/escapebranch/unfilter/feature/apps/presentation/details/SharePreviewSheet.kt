@@ -79,6 +79,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -138,6 +139,7 @@ fun SharePreviewSheet(
     onShareError: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val isDark = LocalIsDarkTheme.current
@@ -494,10 +496,10 @@ fun SharePreviewSheet(
                                         onDismiss()
                                         onShareSuccess()
                                     } else {
-                                        onShareError(context.getString(R.string.share_failed_error, "No share handler available"))
+                                        onShareError(resources.getString(R.string.share_failed_error, "No share handler available"))
                                     }
                                 } catch (e: Exception) {
-                                    onShareError(context.getString(R.string.share_failed_error, e.message ?: "Unknown error"))
+                                    onShareError(resources.getString(R.string.share_failed_error, e.message ?: "Unknown error"))
                                 } finally {
                                     isSharing = false
                                 }

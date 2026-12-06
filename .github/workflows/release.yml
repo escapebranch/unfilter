@@ -30,6 +30,7 @@ jobs:
       - name: Decode Keystore
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ${{ github.workspace }}/app/unfilter-release.jks
+          test -s ${{ github.workspace }}/app/unfilter-release.jks
 
       - name: Run Unit Tests & Build Release APK
         run: ./gradlew :app:testDebugUnitTest :app:assembleRelease --console=plain

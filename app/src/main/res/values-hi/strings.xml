@@ -166,7 +166,7 @@
     <string name="top_contributors_section">शीर्ष योगदानकर्ता</string>
     <string name="search_results_section">खोज परिणाम</string>
     <string name="share_label">शेयर करें</string>
-    <string name="share_analytics_viral_text">Unfilter ने मेरी स्क्रीन की लत उजागर कर दी\n\nदेखें ऐप्स वास्तव में किससे बने हैं। असली usage stats।\n\n100% open source. कोई tracker नहीं।\n\nपाएँ: github.com/r4khul/unfilter/releases/latest\n\nस्टार देना न भूलें!\n</string>
+    <string name="share_analytics_viral_text" formatted="false">Unfilter ने मेरी स्क्रीन की लत उजागर कर दी\n\nदेखें ऐप्स वास्तव में किससे बने हैं। असली usage stats।\n\n100% open source. कोई tracker नहीं।\n\nपाएँ: github.com/r4khul/unfilter/releases/latest\n\nस्टार देना न भूलें!\n</string>
     <string name="no_storage_info_available">कोई स्टोरेज जानकारी उपलब्ध नहीं</string>
     <string name="storage_insights_title">स्टोरेज अंतर्दृष्टि</string>
     <string name="search_storage_hint">स्टोरेज खोजें...</string>

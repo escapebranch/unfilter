@@ -31,7 +31,7 @@
     <string name="privacy_section_limited_networking_content">Wir greifen nur dann auf das Internet zu, um nach Updates zu suchen und die Anzahl der GitHub-Sterne abzurufen. Das ist alles – nichts über Sie verlässt diese App.</string>
     <string name="how_it_works_title">Wie es funktioniert</string>
     <string name="how_it_works_header">App-Hinweise</string>
-    <string name="how_it_works_intro">Kein Dekompilieren. Keine Uploads. Nur intelligente lokale Analyse, die liest, was bereits vorhanden ist, und Ihnen sagt, wororaus eine App besteht.</string>
+    <string name="how_it_works_intro">Kein Dekompilieren. Keine Uploads. Nur intelligente lokale Analyse, die liest, was bereits vorhanden ist, und Ihnen sagt, woraus eine App besteht.</string>
     <string name="how_it_works_open_source_label">Open Source</string>
     <string name="how_it_works_step_1_title">Hinweise sammeln</string>
     <string name="how_it_works_step_1_description">Wir werfen einen Blick auf die Paketinformationen und nativen Bibliotheken jeder App, die sich bereits auf Ihrem Telefon befinden. Keine Uploads, kein Konto, kein Drama.</string>
@@ -74,7 +74,7 @@
     <string name="home_stats_count_text">%1$s installierte Apps</string>
     <string name="permission">Berechtigung</string>
     <string name="permission_description_1">"UnFilter benötigt sicheren Zugriff auf Ihre Nutzungsstatistiken, um Ihnen zu helfen, "</string>
-    <string name="permission_description_2">zu erkennen, wororaus Apps bestehen und die Analyseansicht zu aktivieren.\n\n</string>
+    <string name="permission_description_2">zu erkennen, woraus Apps bestehen und die Analyseansicht zu aktivieren.\n\n</string>
     <string name="permission_description_3">Ihre Daten verlassen niemals Ihr Gerät.</string>
     <string name="grant_access">Zugriff gewähren</string>
     <string name="maybe_later">Vielleicht später</string>
@@ -101,7 +101,7 @@
     <string name="share_text_built_with">Erstellt mit: %1$s</string>
     <string name="share_text_version">Version: %1$s</string>
     <string name="share_text_size">Größe: %1$s</string>
-    <string name="share_text_marketing_1">Sehen Sie, wororaus Ihre Apps wirklich bestehen.</string>
+    <string name="share_text_marketing_1">Sehen Sie, woraus Ihre Apps wirklich bestehen.</string>
     <string name="share_text_marketing_2">github.com/r4khul/unfilter/releases/latest</string>
     <string name="share_text_marketing_3">Vergessen Sie nicht, einen Stern zu vergeben!</string>
     <string name="share_image">Bild teilen</string>
@@ -166,7 +166,7 @@
     <string name="top_contributors_section">TOP-MITWIRKENDE</string>
     <string name="search_results_section">SUCHERGEBNISSE</string>
     <string name="share_label">Teilen</string>
-    <string name="share_analytics_viral_text">Unfilter hat meine Bildschirmsucht aufgedeckt 💀\n\nSehen Sie, wororaus Apps wirklich bestehen. Echte Nutzungsstatistiken. Kein Schönreden.\n\n100 % Open Source. Keine Tracker. Kein BS.\n\nHolen Sie es sich: github.com/r4khul/unfilter/releases/latest\n\nVergessen Sie nicht, einen Stern zu vergeben!\n</string>
+    <string name="share_analytics_viral_text" formatted="false">Unfilter hat meine Bildschirmsucht aufgedeckt 💀\n\nSehen Sie, woraus Apps wirklich bestehen. Echte Nutzungsstatistiken. Kein Schönreden.\n\n100 % Open Source. Keine Tracker. Kein BS.\n\nHolen Sie es sich: github.com/r4khul/unfilter/releases/latest\n\nVergessen Sie nicht, einen Stern zu vergeben!\n</string>
     <string name="no_storage_info_available">Keine Speicherinformationen verfügbar</string>
     <string name="storage_insights_title">Speicher-Einblicke</string>
     <string name="search_storage_hint">Speicher durchsuchen...</string>

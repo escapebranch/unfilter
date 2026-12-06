@@ -166,7 +166,7 @@
     <string name="top_contributors_section">KONTRIBUTOR TERATAS</string>
     <string name="search_results_section">HASIL PENCARIAN</string>
     <string name="share_label">Bagikan</string>
-    <string name="share_analytics_viral_text">Unfilter mengungkap kecanduan layar saya\n\nLihat apa yang sebenarnya dibuat aplikasi. Statistik penggunaan nyata.\n\n100% open source. Tanpa pelacak.\n\nDapatkan: github.com/r4khul/unfilter/releases/latest\n\nJangan lupa beri bintang!\n</string>
+    <string name="share_analytics_viral_text" formatted="false">Unfilter mengungkap kecanduan layar saya\n\nLihat apa yang sebenarnya dibuat aplikasi. Statistik penggunaan nyata.\n\n100% open source. Tanpa pelacak.\n\nDapatkan: github.com/r4khul/unfilter/releases/latest\n\nJangan lupa beri bintang!\n</string>
     <string name="no_storage_info_available">Tidak ada info penyimpanan tersedia</string>
     <string name="storage_insights_title">Wawasan Penyimpanan</string>
     <string name="search_storage_hint">Cari penyimpanan...</string>

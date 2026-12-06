@@ -18,8 +18,8 @@ android {
         applicationId = "com.escapebranch.unfilter"
         minSdk = 24
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.7.0"
+        versionCode = 20
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -40,12 +40,14 @@ android {
                 keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
             } else if (keystoreProperties.containsKey("storeFile")) {
                 val storeFilePath = keystoreProperties.getProperty("storeFile")
-                if (storeFilePath != null && file(storeFilePath).exists()) {
-                    storeFile = file(storeFilePath)
+                if (storeFilePath != null && rootProject.file(storeFilePath).exists()) {
+                    storeFile = rootProject.file(storeFilePath)
                 }
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
+            } else if (System.getenv("CI") == "true") {
+                throw GradleException("Release keystore is required when building in CI.")
             } else {
                 val debug = getByName("debug")
                 storeFile = debug.storeFile
@@ -85,6 +87,7 @@ android {
 
     androidResources {
         localeFilters += listOf("en", "de", "hi", "in", "ta", "tr")
+        generateLocaleConfig = true
     }
 
     packaging {

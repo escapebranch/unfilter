@@ -1,2 +1,3 @@
-- Premium Language Selection feature.
-- Expanded localization and Tamil support.
+- Rebuilt natively in Kotlin & Jetpack Compose for faster startup and 16 KB page-size support.
+- Preserves theme, language, and local usage history seamlessly on upgrade.
+- Fixed sensor permission flows, analytics custom date range filters, and UI polish across all screens.

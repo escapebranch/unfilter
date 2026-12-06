@@ -166,7 +166,7 @@
     <string name="top_contributors_section">TOP CONTRIBUTORS</string>
     <string name="search_results_section">SEARCH RESULTS</string>
     <string name="share_label">Share</string>
-    <string name="share_analytics_viral_text">Unfilter exposed my screen addiction 💀\n\nSee what apps are really made of. Real usage stats. No sugar coating.\n\n100% open source. No trackers. No BS.\n\nGet it: github.com/r4khul/unfilter/releases/latest\n\nDon\'t forget to give a star!\n</string>
+    <string name="share_analytics_viral_text" formatted="false">Unfilter exposed my screen addiction 💀\n\nSee what apps are really made of. Real usage stats. No sugar coating.\n\n100% open source. No trackers. No BS.\n\nGet it: github.com/r4khul/unfilter/releases/latest\n\nDon\'t forget to give a star!\n</string>
     <string name="no_storage_info_available">No storage info available</string>
     <string name="storage_insights_title">Storage Insights</string>
     <string name="search_storage_hint">Search storage...</string>

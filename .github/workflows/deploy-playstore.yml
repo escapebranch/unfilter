@@ -27,19 +27,19 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.2"
-          bundler-cache: true
 
       - name: Decode Keystore
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ${{ github.workspace }}/app/unfilter-release.jks
+          test -s ${{ github.workspace }}/app/unfilter-release.jks
 
-      - name: Build Android AppBundle (AAB)
+      - name: Run Unit Tests & Build Android AppBundle (AAB)
         env:
           ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/app/unfilter-release.jks
           ANDROID_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:bundleRelease --console=plain
+        run: ./gradlew :app:testDebugUnitTest :app:bundleRelease --console=plain
 
       - name: Create Play Store Service Account JSON
         env:
@@ -50,4 +50,4 @@ jobs:
       - name: Run Fastlane Deployment
         env:
           PLAY_STORE_CONFIG_JSON_PATH: "play_store_config.json"
-        run: bundle exec fastlane deploy
+        run: bundle install && bundle exec fastlane deploy

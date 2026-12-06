@@ -166,7 +166,7 @@
     <string name="top_contributors_section">முதன்மை பங்களிப்பாளர்கள்</string>
     <string name="search_results_section">தேடல் முடிவுகள்</string>
     <string name="share_label">பகிர்</string>
-    <string name="share_analytics_viral_text">UnFilter என் திரை நேர அடிமைத்தனத்தை அம்பலப்படுத்தியது!\n\nஉங்கள் செயலிகள் எதில் உருவானது என்பதை அறியுங்கள். உண்மையான பயன்பாட்டு புள்ளிவிவரங்கள்.\n\n100% திறந்த மூலம். கண்காணிப்பு இல்லை.\n\nபெறுங்கள்: github.com/r4khul/unfilter/releases/latest\n\nநட்சத்திரம் கொடுக்க மறவாதீர்கள்!\n</string>
+    <string name="share_analytics_viral_text" formatted="false">UnFilter என் திரை நேர அடிமைத்தனத்தை அம்பலப்படுத்தியது!\n\nஉங்கள் செயலிகள் எதில் உருவானது என்பதை அறியுங்கள். உண்மையான பயன்பாட்டு புள்ளிவிவரங்கள்.\n\n100% திறந்த மூலம். கண்காணிப்பு இல்லை.\n\nபெறுங்கள்: github.com/r4khul/unfilter/releases/latest\n\nநட்சத்திரம் கொடுக்க மறவாதீர்கள்!\n</string>
     <string name="no_storage_info_available">சேமிப்பக தகவல் இல்லை</string>
     <string name="storage_insights_title">சேமிப்பக நுண்ணறிவு</string>
     <string name="search_storage_hint">சேமிப்பகம் தேடு...</string>
