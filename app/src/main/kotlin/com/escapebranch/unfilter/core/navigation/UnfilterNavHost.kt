@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -63,14 +64,14 @@ fun UnfilterNavHost(
 
         composable<AppRoute.Scan>(
             enterTransition = {
-                if (initialState.destination.route?.contains("Onboarding") == true) {
+                if (initialState.destination.hasRoute<AppRoute.Onboarding>()) {
                     fadeIn(tween(350))
                 } else {
                     EnterTransition.None
                 }
             },
             exitTransition = {
-                if (targetState.destination.route?.contains("Home") == true) {
+                if (targetState.destination.hasRoute<AppRoute.Home>()) {
                     fadeOut(tween(400))
                 } else {
                     ExitTransition.None
@@ -91,7 +92,7 @@ fun UnfilterNavHost(
 
         composable<AppRoute.Home>(
             enterTransition = {
-                if (initialState.destination.route?.contains("Scan") == true) {
+                if (initialState.destination.hasRoute<AppRoute.Scan>()) {
                     fadeIn(tween(400))
                 } else {
                     EnterTransition.None

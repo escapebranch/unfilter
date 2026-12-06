@@ -1,6 +1,7 @@
 package com.escapebranch.unfilter.core.navigation
 
 import android.view.HapticFeedbackConstants
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -21,7 +22,6 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.IntSize
 import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.captureViewBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
@@ -92,14 +93,18 @@ fun LiquidNavigationWrapper(
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var isAnimating by remember { mutableStateOf(false) }
 
+    BackHandler(enabled = isAnimating) {}
+
     val navigator = remember(view, scope, isDark, scaffoldBg) {
         LiquidNavigator { overrideColor, onNavigate ->
             if (isAnimating) return@LiquidNavigator
             scope.launch {
                 isAnimating = true
+                var navigated = false
                 try {
                     val captured = captureViewBitmap(view)
                     if (captured == null) {
+                        navigated = true
                         onNavigate()
                         return@launch
                     }
@@ -123,6 +128,7 @@ fun LiquidNavigationWrapper(
                         animationSpec = tween(durationMillis = 450, easing = AppMotion.EaseInOutCubic),
                     )
 
+                    navigated = true
                     onNavigate()
                     delay(60L)
 
@@ -130,13 +136,15 @@ fun LiquidNavigationWrapper(
                         targetValue = 0f,
                         animationSpec = tween(durationMillis = 300, easing = AppMotion.EaseOut),
                     )
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (_: Throwable) {
-                    onNavigate()
+                    if (!navigated) {
+                        onNavigate()
+                    }
                 } finally {
                     isAnimating = false
-                    val prev = snapshot
                     snapshot = null
-                    prev?.asAndroidBitmap()?.recycle()
                 }
             }
         }
@@ -156,6 +164,14 @@ fun LiquidNavigationWrapper(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                }
+                            }
+                        }
                         .graphicsLayer { alpha = fadeAnim.value }
                         .background(bubbleColor),
                 ) {

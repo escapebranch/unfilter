@@ -16,12 +16,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,22 +29,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.ArrowOutward
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.Text
@@ -80,6 +78,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -264,7 +263,7 @@ fun PremiumModalHeader(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.5).sp,
                 ),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.width(12.dp))
@@ -375,7 +374,6 @@ fun SectionHeader(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DetailItem(
     label: String,
@@ -390,15 +388,16 @@ fun DetailItem(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .combinedClickable(
-                onClick = {},
-                onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText(label, value))
-                    onCopied?.invoke("Copied $label")
-                },
-            ),
+            .pointerInput(label, value) {
+                detectTapGestures(
+                    onLongPress = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText(label, value))
+                        onCopied?.invoke("Copied $label")
+                    },
+                )
+            },
     ) {
         Row(
             modifier = Modifier
@@ -505,57 +504,43 @@ fun BackToTopFab(
     }
     AnimatedVisibility(
         visible = isVisible,
-        modifier = modifier.padding(bottom = 10.dp),
+        modifier = modifier
+            .navigationBarsPadding()
+            .padding(bottom = AppSpacing.lg, end = AppSpacing.sm),
         enter = scaleIn(
             initialScale = 0f,
             animationSpec = tween(AppDurations.STANDARD_MS, easing = AppMotion.EaseOutBack),
         ),
         exit = scaleOut(
             targetScale = 0f,
-            animationSpec = tween(AppDurations.STANDARD_MS, easing = AppMotion.EaseOutBack),
+            animationSpec = tween(AppDurations.STANDARD_MS, easing = AppMotion.EaseIn),
         ),
     ) {
         Box(
-            modifier = Modifier.padding(
-                start = 18.dp,
-                top = 12.dp,
-                end = AppSpacing.sm,
-                bottom = 22.dp,
-            ),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .softShadow(
-                        color = Color.Black.copy(alpha = 0.08f),
-                        blurRadius = 15.dp,
-                        offsetY = 6.dp,
-                        isCircle = true,
-                        clipOutInterior = true,
-                    )
-                    .clip(CircleShape)
-                    .glassEffect(
-                        hazeState = hazeState,
-                        tintColor = tint,
-                        blurRadius = 10.dp,
-                        backgroundColor = MaterialTheme.colorScheme.background,
-                        fallbackColor = tint,
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = AppOpacity.LIGHT),
-                        shape = CircleShape,
-                    )
-                    .clickable(onClick = onClick),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowUp,
-                    contentDescription = "Back to top",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp),
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .glassEffect(
+                    hazeState = hazeState,
+                    tintColor = tint,
+                    blurRadius = 10.dp,
+                    backgroundColor = MaterialTheme.colorScheme.background,
+                    fallbackColor = tint,
                 )
-            }
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = AppOpacity.LIGHT),
+                    shape = CircleShape,
+                )
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowUp,
+                contentDescription = "Back to top",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp),
+            )
         }
     }
 }
@@ -722,7 +707,7 @@ fun PremiumSnackbar(
     } else {
         Color(0xFFF0F0F0).copy(alpha = 0.92f)
     }
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(AppBorderRadius.md)
 
     Row(
         modifier = Modifier
@@ -739,7 +724,7 @@ fun PremiumSnackbar(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = AppOpacity.LIGHT),
                 shape = shape,
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -750,7 +735,7 @@ fun PremiumSnackbar(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
+                imageVector = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircleOutline,
                 contentDescription = null,
                 tint = iconColor,
                 modifier = Modifier.size(18.dp),
@@ -778,39 +763,5 @@ fun PremiumSnackbar(
                 )
             }
         }
-    }
-}
-
-@Composable
-fun UnfilterTopBar(
-    title: String,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    actions: @Composable () -> Unit = {},
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Back",
-            )
-        }
-        Spacer(modifier = Modifier.width(AppSpacing.xs))
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.5).sp,
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        actions()
     }
 }

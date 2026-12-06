@@ -1,6 +1,8 @@
 package com.escapebranch.unfilter.core.theme
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -18,12 +20,14 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import com.escapebranch.unfilter.core.ui.captureViewBitmap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 
@@ -51,33 +55,40 @@ fun ThemeTransitionWrapper(
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var isAnimating by remember { mutableStateOf(false) }
 
+    BackHandler(enabled = isAnimating) {}
+
     val triggerSwitch: ThemeSwitchHandler = remember(view, scope) {
         { center, onSwitch ->
             if (!isAnimating) {
                 scope.launch {
                     isAnimating = true
+                    var switched = false
                     try {
                         val captured = captureViewBitmap(view)
                         if (captured == null) {
+                            switched = true
                             onSwitch()
                             return@launch
                         }
                         snapshot = captured
                         revealCenter = center
                         animatable.snapTo(0f)
+                        switched = true
                         onSwitch()
                         animatable.animateTo(
                             targetValue = 1f,
-                            animationSpec = tween(durationMillis = 550),
+                            animationSpec = tween(durationMillis = 550, easing = LinearEasing),
                         )
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (_: Throwable) {
-                        onSwitch()
+                        if (!switched) {
+                            onSwitch()
+                        }
                     } finally {
                         isAnimating = false
-                        val prev = snapshot
                         snapshot = null
                         revealCenter = null
-                        prev?.asAndroidBitmap()?.recycle()
                     }
                 }
             }
@@ -95,7 +106,18 @@ fun ThemeTransitionWrapper(
             val currentSnapshot = snapshot
             val currentCenter = revealCenter
             if (currentSnapshot != null && currentCenter != null && isAnimating) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                }
+                            }
+                        },
+                ) {
                     val maxW = size.width
                     val maxH = size.height
                     val dX = if (currentCenter.x > maxW / 2f) currentCenter.x else maxW - currentCenter.x
