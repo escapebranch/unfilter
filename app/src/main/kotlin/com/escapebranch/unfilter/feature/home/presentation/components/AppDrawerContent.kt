@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.Add
@@ -101,8 +103,10 @@ fun AppDrawerContent(
     appVersion: String,
     isUpdateAvailable: Boolean,
     githubStars: Int?,
+    starsLoading: Boolean = false,
     contributors: List<Contributor>,
     contributorsLoading: Boolean,
+    contributorsError: Boolean = false,
     actionsManager: AppActionsManager,
     onThemeModeChange: (AppThemeMode) -> Unit,
     onClose: () -> Unit,
@@ -136,6 +140,11 @@ fun AppDrawerContent(
                 ),
             )
             .background(MaterialTheme.colorScheme.background)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+            )
             .safeDrawingPadding(),
     ) {
         // Header
@@ -166,12 +175,17 @@ fun AppDrawerContent(
             }
             IconButton(
                 onClick = onClose,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.3f)),
+                modifier = Modifier.size(48.dp),
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = "Close")
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.3f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Close")
+                }
             }
         }
 
@@ -341,6 +355,7 @@ fun AppDrawerContent(
             Spacer(modifier = Modifier.height(12.dp))
             DrawerOpenSourceCard(
                 stars = githubStars,
+                isLoading = starsLoading,
                 onClick = { actionsManager.openUrl("https://github.com/r4khul/unfilter") },
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -359,6 +374,7 @@ fun AppDrawerContent(
             DrawerContributorsCard(
                 contributors = contributors,
                 isLoading = contributorsLoading,
+                hasError = contributorsError,
                 onClick = {
                     onClose()
                     onNavigateContributors()
@@ -592,6 +608,7 @@ private fun DrawerNavTile(
 @Composable
 private fun DrawerOpenSourceCard(
     stars: Int?,
+    isLoading: Boolean,
     onClick: () -> Unit,
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -656,11 +673,11 @@ private fun DrawerOpenSourceCard(
         ) {
             Icon(Icons.Rounded.Star, contentDescription = null, tint = Color(0xFFFFD700), modifier = Modifier.size(14.dp))
             Spacer(modifier = Modifier.width(4.dp))
-            if (stars == null) {
+            if (isLoading) {
                 CircularProgressIndicator(modifier = Modifier.size(8.dp), strokeWidth = 1.5.dp)
             } else {
                 Text(
-                    text = "$stars",
+                    text = stars?.toString() ?: "-",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp),
                 )
             }
@@ -839,11 +856,13 @@ private fun DrawerSponsorCard(
 private fun DrawerContributorsCard(
     contributors: List<Contributor>,
     isLoading: Boolean,
+    hasError: Boolean,
     onClick: () -> Unit,
 ) {
     val external = contributors.filter { !R4KHUL_VARIANTS.contains(it.login) }
     val subtitle = when {
         isLoading -> stringResource(R.string.common_loading_label)
+        hasError -> stringResource(R.string.view_all_contributors)
         external.isEmpty() -> stringResource(R.string.contribute_be_first_external)
         else -> "${external.size} external contributor${if (external.size == 1) "" else "s"}"
     }
@@ -910,6 +929,13 @@ private fun DrawerContributorsCard(
                 strokeWidth = 2.dp,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
             )
+        } else if (hasError) {
+            Icon(
+                imageVector = Icons.Outlined.People,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            )
         } else if (external.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -923,7 +949,7 @@ private fun DrawerContributorsCard(
             }
         } else {
             val topTwo = external.take(2)
-            Box(modifier = Modifier.height(32.dp).width(if (topTwo.size > 1) 43.dp else 32.dp)) {
+            Box(modifier = Modifier.height(36.dp).width(if (topTwo.size > 1) 47.dp else 36.dp)) {
                 topTwo.forEachIndexed { idx, contributor ->
                     AsyncImage(
                         model = contributor.avatarUrl,
@@ -931,7 +957,7 @@ private fun DrawerContributorsCard(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .offset(x = (idx * 11).dp)
-                            .size(32.dp)
+                            .size(36.dp)
                             .softShadow(
                                 color = Color.Black.copy(alpha = 0.1f),
                                 blurRadius = 4.dp,

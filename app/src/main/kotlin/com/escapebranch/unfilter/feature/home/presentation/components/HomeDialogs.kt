@@ -482,7 +482,7 @@ fun VersionGateOverlay(
                     fontSize = 16.sp,
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = "The update has been downloaded. Restart the app to apply it.",
                 color = Color(0xFF9E9E9E),

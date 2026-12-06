@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTimeFilled
@@ -112,14 +113,22 @@ fun AppCard(
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            AppIconImage(
-                packageName = app.packageName,
-                iconLoader = iconLoader,
-                size = 40.dp,
-                isCircular = true,
-                fallbackInitial = app.appName,
-                fallbackColor = stackColor,
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(stackColor.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                AppIconImage(
+                    packageName = app.packageName,
+                    iconLoader = iconLoader,
+                    size = 40.dp,
+                    isCircular = true,
+                    fallbackInitial = app.appName,
+                    fallbackColor = stackColor,
+                )
+            }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -179,6 +188,7 @@ fun AppCard(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = app.stack,
+                            modifier = Modifier.weight(1f, fill = false),
                             color = stackColor,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -229,7 +239,7 @@ fun AppCardSkeleton(modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.surface)
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
                 shape = cardShape,
             )
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
@@ -242,7 +252,14 @@ fun AppCardSkeleton(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.height(6.dp))
             ShimmerBox(modifier = Modifier.fillMaxWidth(0.75f).height(12.dp), cornerRadius = 4.dp)
             Spacer(modifier = Modifier.height(10.dp))
-            ShimmerBox(modifier = Modifier.width(86.dp).height(26.dp), cornerRadius = 14.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ShimmerBox(modifier = Modifier.width(86.dp).height(26.dp), cornerRadius = 14.dp)
+                ShimmerBox(modifier = Modifier.size(32.dp), cornerRadius = 10.dp)
+            }
         }
     }
 }
@@ -279,7 +296,6 @@ fun CategorySlider(
                 onClick = { onSelectCategory(cat) },
             )
         }
-        Spacer(modifier = Modifier.width(if (isCompact) 8.dp else 12.dp))
     }
 }
 
@@ -396,6 +412,14 @@ fun AppCountOverlayBadge(
     ) {
         Column(
             modifier = Modifier
+                .padding(end = 16.dp, top = 8.dp, bottom = 14.dp)
+                .softShadow(
+                    color = Color.Black.copy(alpha = 0.10f),
+                    blurRadius = 10.dp,
+                    offsetX = 2.dp,
+                    offsetY = 4.dp,
+                    cornerRadius = 12.dp,
+                )
                 .clip(shape)
                 .glassEffect(
                     hazeState = hazeState,

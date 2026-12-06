@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,7 +14,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -68,11 +70,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
@@ -94,6 +101,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.escapebranch.unfilter.R
 import com.escapebranch.unfilter.core.logging.LoggingService
+import com.escapebranch.unfilter.core.theme.AppMotion
 import com.escapebranch.unfilter.core.theme.HomeDimensions
 import com.escapebranch.unfilter.core.theme.LocalIsDarkTheme
 import com.escapebranch.unfilter.core.ui.BackToTopFab
@@ -157,27 +165,21 @@ fun HomeScreen(
     val isRevalidating by viewModel.isRevalidatingDialogVisible.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val githubStars by viewModel.githubStars.collectAsStateWithLifecycle()
+    val starsLoading by viewModel.starsLoading.collectAsStateWithLifecycle()
     val contributors by viewModel.contributors.collectAsStateWithLifecycle()
     val contributorsLoading by viewModel.contributorsLoading.collectAsStateWithLifecycle()
+    val contributorsError by viewModel.contributorsError.collectAsStateWithLifecycle()
     val updateInfo by viewModel.inAppUpdateInfo.collectAsStateWithLifecycle()
     val installState by viewModel.updateInstallState.collectAsStateWithLifecycle()
     val updateBannerDismissed by viewModel.updateBannerDismissed.collectAsStateWithLifecycle()
 
     var showScanOptions by remember { mutableStateOf(false) }
     var showReportIssue by remember { mutableStateOf(false) }
+    var scrollToTopTrigger by remember { mutableIntStateOf(0) }
 
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val listState = rememberLazyListState()
     val hazeState = rememberHazeState()
-    val density = LocalDensity.current
-
-    val showBackToTop by remember {
-        derivedStateOf {
-            val approxPx = listState.firstVisibleItemIndex * with(density) { 108.dp.toPx() } +
-                listState.firstVisibleItemScrollOffset
-            approxPx > with(density) { 300.dp.toPx() }
-        }
-    }
 
     // Debounced AppCountOverlay visibility (hides immediately when scrolling, shows 400ms after idle)
     var showCountBadge by remember { mutableStateOf(true) }
@@ -213,6 +215,7 @@ fun HomeScreen(
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 ModalNavigationDrawer(
                     drawerState = drawerState,
+                    scrimColor = Color.Black.copy(alpha = 0.54f),
                     drawerContent = {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             AppDrawerContent(
@@ -220,8 +223,10 @@ fun HomeScreen(
                                 appVersion = viewModel.appVersion,
                                 isUpdateAvailable = updateInfo.availability == InAppUpdateAvailability.AVAILABLE,
                                 githubStars = githubStars,
+                                starsLoading = starsLoading,
                                 contributors = contributors,
                                 contributorsLoading = contributorsLoading,
+                                contributorsError = contributorsError,
                                 actionsManager = viewModel.actionsManager,
                                 onThemeModeChange = viewModel::setThemeMode,
                                 onClose = { scope.launch { drawerState.close() } },
@@ -249,7 +254,7 @@ fun HomeScreen(
                             hasUpdateBadge = updateInfo.availability == InAppUpdateAvailability.AVAILABLE,
                             showSmartScanHint = showSmartScanHint,
                             showCountBadge = showCountBadge,
-                            showBackToTop = showBackToTop,
+                            scrollToTopTrigger = scrollToTopTrigger,
                             listState = listState,
                             snackbarHostState = snackbarHostState,
                             hazeState = hazeState,
@@ -264,7 +269,7 @@ fun HomeScreen(
                             onSelectCategory = viewModel::setCategory,
                             onSelectTechStack = viewModel::setTechStack,
                             onAppClick = onNavigateToAppDetails,
-                            onScrollToTop = { scope.launch { listState.animateScrollToItem(0) } },
+                            onScrollToTop = { scrollToTopTrigger++ },
                             updateOverlay = {
                                 VersionGateOverlay(
                                     updateInfo = updateInfo,
@@ -275,7 +280,9 @@ fun HomeScreen(
                                     },
                                     onCompleteUpdate = { viewModel.updateManager.completeUpdate() },
                                     onDismiss = viewModel::dismissUpdateBanner,
-                                    modifier = Modifier.align(Alignment.BottomCenter),
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .navigationBarsPadding(),
                                 )
                             },
                         )
@@ -345,7 +352,7 @@ private fun HomeMainScaffold(
     hasUpdateBadge: Boolean,
     showSmartScanHint: Boolean,
     showCountBadge: Boolean,
-    showBackToTop: Boolean,
+    scrollToTopTrigger: Int,
     listState: androidx.compose.foundation.lazy.LazyListState,
     snackbarHostState: SnackbarHostState,
     hazeState: dev.chrisbanes.haze.HazeState,
@@ -371,6 +378,35 @@ private fun HomeMainScaffold(
     var headerOffsetPx by remember { mutableFloatStateOf(0f) }
     var scanButtonCenterX by remember { mutableFloatStateOf(0f) }
     var screenWidthPx by remember { mutableFloatStateOf(0f) }
+    var popoverBounds by remember { mutableStateOf(Rect.Zero) }
+
+    val showBackToTop by remember {
+        derivedStateOf {
+            val totalScrolledPx = (-headerOffsetPx) +
+                listState.firstVisibleItemIndex * with(density) { 108.dp.toPx() } +
+                listState.firstVisibleItemScrollOffset
+            totalScrolledPx > with(density) { 300.dp.toPx() }
+        }
+    }
+
+    LaunchedEffect(scrollToTopTrigger) {
+        if (scrollToTopTrigger > 0) {
+            kotlinx.coroutines.coroutineScope {
+                launch {
+                    animate(
+                        initialValue = headerOffsetPx,
+                        targetValue = 0f,
+                        animationSpec = tween(durationMillis = 500, easing = AppMotion.EaseOutCubic),
+                    ) { value, _ ->
+                        headerOffsetPx = value
+                    }
+                }
+                launch {
+                    listState.animateScrollToItem(0)
+                }
+            }
+        }
+    }
 
     val nestedScrollConnection = remember(maxCollapsePx) {
         object : NestedScrollConnection {
@@ -426,7 +462,20 @@ private fun HomeMainScaffold(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .onGloballyPositioned { coords -> screenWidthPx = coords.size.width.toFloat() }
-                .nestedScroll(nestedScrollConnection),
+                .nestedScroll(nestedScrollConnection)
+                .pointerInput(showSmartScanHint) {
+                    if (showSmartScanHint) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val down = event.changes.firstOrNull { it.changedToDownIgnoreConsumed() }
+                                if (down != null && !popoverBounds.contains(down.position)) {
+                                    onDismissSmartScanHint()
+                                }
+                            }
+                        }
+                    }
+                },
         ) {
             Column(
                 modifier = Modifier
@@ -557,18 +606,6 @@ private fun HomeMainScaffold(
                 48.dp
             }
 
-            if (showSmartScanHint) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onDismissSmartScanHint,
-                        ),
-                )
-            }
-
             SmartScanPopover(
                 visible = showSmartScanHint,
                 pointerOffsetFromRight = pointerOffsetFromRight,
@@ -576,7 +613,8 @@ private fun HomeMainScaffold(
                 onDismiss = onDismissSmartScanHint,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = (statusBarTop + 40.dp).coerceAtLeast(0.dp), end = 4.dp),
+                    .padding(top = (statusBarTop + 40.dp).coerceAtLeast(0.dp), end = 4.dp)
+                    .onGloballyPositioned { coords -> popoverBounds = coords.boundsInRoot() },
             )
 
             updateOverlay()
@@ -808,7 +846,7 @@ private fun HomeCollapsingHeader(
                             shape = RoundedCornerShape(30.dp),
                         )
                         .clickable(onClick = onOpenScanOptions)
-                        .padding(horizontal = 17.dp, vertical = 10.dp),
+                        .padding(horizontal = 17.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -833,51 +871,54 @@ private fun HomeCollapsingHeader(
                 Box(
                     modifier = Modifier
                         .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .padding(start = 8.dp),
+                        .padding(start = 8.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(onClick = onOpenDrawer),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .softShadow(
-                                color = Color.Black.copy(alpha = 0.02f),
-                                blurRadius = 8.dp,
-                                offsetY = 2.dp,
-                                cornerRadius = 14.dp,
-                            )
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.surface)
-                            .border(
-                                width = 1.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
-                                shape = RoundedCornerShape(14.dp),
-                            )
-                            .clickable(onClick = onOpenDrawer)
-                            .padding(11.5.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Menu,
-                            contentDescription = stringResource(R.string.premium_app_bar_menu_tooltip),
-                            modifier = Modifier.size(22.dp),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    if (hasUpdateBadge) {
+                    Box {
                         Box(
                             modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = 2.dp, y = (-2).dp)
-                                .size(12.dp)
                                 .softShadow(
-                                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.2f),
-                                    blurRadius = 4.dp,
+                                    color = Color.Black.copy(alpha = 0.02f),
+                                    blurRadius = 8.dp,
                                     offsetY = 2.dp,
-                                    isCircle = true,
+                                    cornerRadius = 14.dp,
                                 )
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.error)
-                                .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
-                        )
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .border(
+                                    width = 1.5.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+                                    shape = RoundedCornerShape(14.dp),
+                                )
+                                .padding(11.5.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Menu,
+                                contentDescription = stringResource(R.string.premium_app_bar_menu_tooltip),
+                                modifier = Modifier.size(22.dp),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        if (hasUpdateBadge) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 2.dp, y = (-2).dp)
+                                    .size(12.dp)
+                                    .softShadow(
+                                        color = MaterialTheme.colorScheme.error.copy(alpha = 0.2f),
+                                        blurRadius = 4.dp,
+                                        offsetY = 2.dp,
+                                        isCircle = true,
+                                    )
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.error)
+                                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                            )
+                        }
                     }
                 }
             }

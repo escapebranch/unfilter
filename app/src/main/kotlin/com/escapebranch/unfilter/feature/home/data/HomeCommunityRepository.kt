@@ -61,7 +61,7 @@ class HomeCommunityRepository @Inject constructor(
         )
     }
 
-    suspend fun getGithubStars(): Int = withContext(Dispatchers.IO) {
+    suspend fun getGithubStars(): Int? = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder().url(REPO_URL).build()
             okHttpClient.newCall(request).execute().use { response ->
@@ -75,10 +75,12 @@ class HomeCommunityRepository @Inject constructor(
         } catch (e: Exception) {
             LoggingService.debug("GitHub stars fetch failed: ${e.message}", tag = "Community")
         }
-        prefs.get(UserPreferencesRepository.Keys.GITHUB_STARS_CACHE) ?: 0
+        prefs.get(UserPreferencesRepository.Keys.GITHUB_STARS_CACHE)
     }
 
-    suspend fun getContributors(): List<Contributor> = withContext(Dispatchers.IO) {
+    suspend fun getContributors(): List<Contributor> = fetchContributorsResult().getOrElse { emptyList() }
+
+    suspend fun fetchContributorsResult(): Result<List<Contributor>> = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder()
                 .url(CONTRIBUTORS_URL)
@@ -99,7 +101,7 @@ class HomeCommunityRepository @Inject constructor(
                         }
                         .sortedByDescending { it.contributions }
                     prefs.set(UserPreferencesRepository.Keys.CONTRIBUTORS_CACHE, json.encodeToString(filtered))
-                    return@withContext filtered
+                    return@withContext Result.success(filtered)
                 }
             }
         } catch (e: Exception) {
@@ -109,10 +111,10 @@ class HomeCommunityRepository @Inject constructor(
         val cached = prefs.get(UserPreferencesRepository.Keys.CONTRIBUTORS_CACHE)
         if (!cached.isNullOrBlank()) {
             try {
-                return@withContext json.decodeFromString<List<Contributor>>(cached)
+                return@withContext Result.success(json.decodeFromString<List<Contributor>>(cached))
             } catch (_: Exception) {
             }
         }
-        emptyList()
+        Result.failure(IllegalStateException("Could not load contributors"))
     }
 }

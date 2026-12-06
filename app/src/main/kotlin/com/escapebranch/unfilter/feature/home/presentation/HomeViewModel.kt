@@ -22,6 +22,7 @@ import com.escapebranch.unfilter.feature.home.data.SmartScanHintManager
 import com.escapebranch.unfilter.feature.search.data.AppFilterStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -80,11 +81,17 @@ class HomeViewModel @Inject constructor(
     private val _githubStars = MutableStateFlow<Int?>(null)
     val githubStars: StateFlow<Int?> = _githubStars.asStateFlow()
 
+    private val _starsLoading = MutableStateFlow(true)
+    val starsLoading: StateFlow<Boolean> = _starsLoading.asStateFlow()
+
     private val _contributors = MutableStateFlow<List<Contributor>>(emptyList())
     val contributors: StateFlow<List<Contributor>> = _contributors.asStateFlow()
 
     private val _contributorsLoading = MutableStateFlow(true)
     val contributorsLoading: StateFlow<Boolean> = _contributorsLoading.asStateFlow()
+
+    private val _contributorsError = MutableStateFlow(false)
+    val contributorsError: StateFlow<Boolean> = _contributorsError.asStateFlow()
 
     private val _inAppUpdateInfo = MutableStateFlow(InAppUpdateInfo())
     val inAppUpdateInfo: StateFlow<InAppUpdateInfo> = _inAppUpdateInfo.asStateFlow()
@@ -101,11 +108,15 @@ class HomeViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            _starsLoading.value = true
             _githubStars.value = communityRepository.getGithubStars()
+            _starsLoading.value = false
         }
         viewModelScope.launch {
             _contributorsLoading.value = true
-            _contributors.value = communityRepository.getContributors()
+            val result = communityRepository.fetchContributorsResult()
+            _contributors.value = result.getOrElse { emptyList() }
+            _contributorsError.value = result.isFailure
             _contributorsLoading.value = false
         }
         viewModelScope.launch {
@@ -131,13 +142,11 @@ class HomeViewModel @Inject constructor(
             val hasPermission = appsRepository.checkUsagePermission()
             if (hasPermission) {
                 _showPermissionDialog.value = false
-                if (!fromResume) {
-                    val cached = appsRepository.loadFromCache()
-                    val current = (appsState.value as? AppsState.Data)?.apps ?: cached
-                    if (current.isEmpty()) {
-                        delay(120)
-                        onNavigateToScan()
-                    }
+                val cached = appsRepository.loadFromCache()
+                val current = (appsState.value as? AppsState.Data)?.apps ?: cached
+                if (current.isEmpty()) {
+                    delay(120)
+                    onNavigateToScan()
                 }
             } else if (!fromResume && !_showPermissionDialog.value) {
                 _showPermissionDialog.value = true
@@ -184,11 +193,16 @@ class HomeViewModel @Inject constructor(
         if (_isRevalidatingDialogVisible.value) return
         viewModelScope.launch {
             _isRevalidatingDialogVisible.value = true
-            val start = System.currentTimeMillis()
-            appsRepository.revalidate()
-            val elapsed = System.currentTimeMillis() - start
-            if (elapsed < 1200L) delay(1200L - elapsed)
-            _isRevalidatingDialogVisible.value = false
+            try {
+                val start = System.currentTimeMillis()
+                withTimeoutOrNull(30_000L) {
+                    appsRepository.revalidate()
+                }
+                val elapsed = System.currentTimeMillis() - start
+                if (elapsed < 1200L) delay(1200L - elapsed)
+            } finally {
+                _isRevalidatingDialogVisible.value = false
+            }
         }
     }
 

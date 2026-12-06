@@ -1,6 +1,7 @@
 package com.escapebranch.unfilter.feature.home.presentation.components
 
 import android.graphics.BlurMaskFilter
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -62,11 +63,13 @@ fun SmartScanPopover(
 ) {
     val isDark = LocalIsDarkTheme.current
     val hazeState = LocalHazeState.current
-    val popoverTint = if (isDark) Color(0xFF1E1E1E).copy(alpha = 0.92f) else Color.White.copy(alpha = 0.92f)
+    val popoverTint = if (isDark) Color(0xFF1E1E1E).copy(alpha = 0.96f) else Color.White.copy(alpha = 0.96f)
     val popoverFallback = if (isDark) Color(0xF51E1E1E) else Color(0xF5FFFFFF)
     val borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val shadowColor = Color.Black.copy(alpha = if (isDark) 0.35f else 0.12f)
     val density = LocalDensity.current
+
+    BackHandler(enabled = visible) { onDismiss() }
 
     AnimatedVisibility(
         visible = visible,
@@ -79,7 +82,7 @@ fun SmartScanPopover(
         exit = fadeOut(tween(250, easing = AppMotion.EaseOut)) + scaleOut(
             targetScale = 0.92f,
             transformOrigin = TransformOrigin(0.9f, 0.08f),
-            animationSpec = tween(250, easing = AppMotion.EaseOutBack),
+            animationSpec = tween(250, easing = AppMotion.EaseOut),
         ),
     ) {
         val pointerWidthPx = with(density) { 12.dp.toPx() }
