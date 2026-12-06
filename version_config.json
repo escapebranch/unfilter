@@ -1,5 +1,5 @@
 {
-  "latest_native_version": "2.0.0+20",
+  "latest_native_version": "2.0.0+21",
   "min_supported_native_version": "1.0.0+1",
   "release_page_url": "https://github.com/r4khul/unfilter/releases",
   "apk_direct_download_url": "https://github.com/r4khul/unfilter/releases/latest/download/UnFilter_universal.apk",
@@ -9,7 +9,7 @@
     "x86_64": "https://github.com/r4khul/unfilter/releases/latest/download/UnFilter_universal.apk"
   },
   "use_per_abi": false,
-  "release_notes": "v2.0.0+20: Native Kotlin & Jetpack Compose rewrite with 16 KB page alignment, seamless PixelCopy theme & navigation transitions, frosted glass overlays, and full upgrade preservation.",
+  "release_notes": "v2.0.0+21: Native Kotlin & Jetpack Compose rewrite with 16 KB page alignment, seamless PixelCopy theme & navigation transitions, frosted glass overlays, and full upgrade preservation.",
   "force_update": false,
   "features": [
     "Rebuilt natively in Kotlin & Jetpack Compose for faster cold starts, smaller binary size, and 16 KB Android page-size compatibility.",
