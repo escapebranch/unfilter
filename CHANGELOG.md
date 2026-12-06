@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0+20] - 2026-12-07
+
+### Added
+
+- **Native Kotlin & Jetpack Compose Rewrite**: Rebuilt UnFilter completely in native Kotlin, Jetpack Compose (Material 3), Hilt, and Coroutines (`minSdk 24`, `targetSdk 36`) with full 16 KB page-size alignment.
+- **PixelCopy & Haze Visual Engine**: Implemented seamless `PixelCopy` circular wave theme and navigation transitions alongside Haze frosted-glass overlays and inner-clipped shadows across the app bar, floating app-count tab, and popovers.
+- **Zero-Loss Flutter Upgrade Migration**: Automatically migrates saved theme mode, language selection, onboarding state, and local usage snapshots from `FlutterSharedPreferences` into Jetpack DataStore on cold start.
+- **Native Localization Config**: Enabled `generateLocaleConfig` across all 6 supported languages (`en`, `de`, `hi`, `id`, `ta`, `tr`) with custom Tamil dynamic typography scaling.
+
+### Improved
+
+- **Performance & Binary Efficiency**: Faster cold starts, smaller release APK/AAB footprint with R8 shrinking, direct bitmap caching via `AppIconLoader` (no Binder byte-array serialization), and 21 unit tests covering usage aggregation, formatting, stack detection, and migration paths.
+- **Live Device Parity & Signed Release CI**: Side-by-side verified against production Flutter on Pixel 10a (`Android 17`), with strict release signing verification enforced in GitHub Actions CI.
+
+### Fixed
+
+- **Analytics & Share Card Export**: Fixed UTC-to-local custom date range windowing across timezones, concurrent query cancellation, pie-chart scrubbing, and unclipped `UsageStatsSharePoster` exports with preloaded app icons and logo.
+- **Sensor Diagnostics & Deep Link Tester**: Fixed runtime permission constants (`ACTIVITY_RECOGNITION` / `BODY_SENSORS`) and lifecycle-aware `ON_RESUME`/`ON_PAUSE` sensor streaming, plus opaque URI component parsing (`mailto:`, `tel:`, `sms:`).
+- **Task Manager & Crash Recovery**: Fixed AC/USB charging pill detection via `ACTION_BATTERY_CHANGED`, unit-suffixed `top` RSS memory parsing (`G`/`M`/`K`), exact `.debug` vs release package process matching, and persisted `last_crash.log` exports in `:crash_recovery`.
+- **Frosted Glass Compositing**: Matched Flutter's `ClipRRect -> BackdropFilter -> inner shadow -> translucent fill` layering on the floating app count badge, `PremiumAppBar`, and Scan pill button.
+
 ## [1.7.0+19] - 2026-07-24
 
 ### Added

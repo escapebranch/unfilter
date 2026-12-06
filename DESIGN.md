@@ -38,30 +38,30 @@ Tamil (and other non-Latin scripts) often have larger glyphs. We implement a **D
 
 ## 3. Color Palette
 
-Managed via `AppColors` and `AppTheme`.
+Managed via `UnfilterTheme` and monochrome Material 3 color tokens (`core/theme/`).
 
 - **Primary**: Light Mode: `Black` | Dark Mode: `White`.
 - **Backgrounds**: Pure `White` or `Black`.
-- **Surfaces**: Subtle greys (`0xF5F5F5`, `0xFF1E1E1E`).
-- **Accents**: Use **Opacities**. Instead of adding new colors, use `primary.withValues(alpha: 0.1)` for backgrounds of tags/chips.
+- **Surfaces**: Subtle greys (`0xFFF5F5F5`, `0xFF1E1E1E`).
+- **Accents**: Use **Opacities**. Instead of adding new colors, use `.copy(alpha = 0.1f)` on `primary` for backgrounds of tags/chips.
 
 ---
 
 ## 4. Components & Layout
 
 ### 4.1 Surfaces
-- **SectionContainer**: Use for grouping related information. It provides consistent padding and rounded corners.
-- **Cards**: Elevation `0`, Border width `1` with low opacity (`0.1` - `0.3`).
+- **Section Containers & Pills**: Group related information using consistent padding, `16.dp`–`24.dp` corner radii, and Haze frosted-glass compositing on floating overlays.
+- **Cards**: Zero Material elevation (`0.dp`), crisp `1.dp` border with low opacity (`0.1` - `0.5`), and soft directional shadows matching Skia blur softness.
 
 ### 4.2 Feedback & Motion
-- **Transitions**: Use `ProPageTransitionsBuilder` for high-quality, non-standard route animations.
-- **Haptics**: Apply `HapticFeedback.lightImpact()` on primary actions (e.g., scan start, premium navigation).
-- **Loading**: Use `Skeletonizer` for data-heavy views. Never show a blank screen.
+- **Transitions**: Use `LiquidNavigationWrapper` and `ThemeTransitionWrapper` (`PixelCopy` circular wave reveal) for smooth, non-standard route and theme animations.
+- **Haptics**: Apply Compose `HapticFeedback` on primary actions (e.g., scan start, chart scrubbing, navigation).
+- **Loading**: Use shimmer skeleton placeholders for data-heavy views. Never show a blank screen.
 
 ---
 
 ## 5. Engineering Standards
 
-- **Riverpod**: Every stateful component must be a `ConsumerWidget` or `ConsumerStatefulWidget`.
-- **Native Efficiency**: Data transfers from Android to Dart must be **chunked** (see `MainActivity.kt`) to avoid the 1MB Binder limit.
-- **Error Boundaries**: Every screen must handle the `.when(error: ...)` state from providers. Global crashes are handled by the `CrashRecoveryScreen`.
+- **Architecture**: Follow Hilt + `ViewModel` + `StateFlow` with thin, declarative Jetpack Compose UI screens.
+- **Native Efficiency**: Compute inspection, storage, process, and sensor telemetry directly in singleton Kotlin engines and cache bitmaps in `AppIconLoader` (`LruCache`) without redundant serialization.
+- **Error Boundaries**: Every screen must expose and render an explicit error/empty state. Uncaught fatal startup or runtime exceptions are routed to `CrashRecoveryActivity` in the isolated `:crash_recovery` process.
