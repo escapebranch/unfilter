@@ -1,6 +1,9 @@
 package com.escapebranch.unfilter
 
+import android.app.ActivityManager
 import android.app.Application
+import android.content.Context
+import android.os.Build
 import android.os.Process
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -30,8 +33,15 @@ class UnfilterApplication : Application(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: PlatformContext): ImageLoader = imageLoader
 
     override fun onCreate() {
-        installCrashHandler()
+        val inCrashProcess = isCrashRecoveryProcess()
+        if (!inCrashProcess) {
+            installCrashHandler()
+        }
         super.onCreate()
+        if (inCrashProcess) {
+            // Keep :crash_recovery isolated so DataStore and in-memory log buffers are never polluted.
+            return
+        }
         LoggingService.info("Unfilter application initialized", tag = "App")
         appScope.launch {
             try {
@@ -40,6 +50,19 @@ class UnfilterApplication : Application(), SingletonImageLoader.Factory {
                 LoggingService.error("Flutter preferences migration failed", tag = "Prefs", error = e)
             }
         }
+    }
+
+    private fun isCrashRecoveryProcess(): Boolean {
+        val processName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            getProcessName()
+        } else {
+            val pid = Process.myPid()
+            (getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
+                ?.runningAppProcesses
+                ?.firstOrNull { it.pid == pid }
+                ?.processName
+        }
+        return processName?.endsWith(":crash_recovery") == true
     }
 
     private fun installCrashHandler() {

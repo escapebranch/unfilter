@@ -102,6 +102,11 @@ private val LightColorScheme: ColorScheme = lightColorScheme(
     surfaceContainer = AppColors.LightSurface,
     surfaceContainerHigh = AppColors.LightSurface,
     surfaceContainerHighest = AppColors.LightSurface,
+    surfaceDim = AppColors.LightSurface,
+    surfaceBright = AppColors.LightBackground,
+    inverseSurface = AppColors.LightTextPrimary,
+    inverseOnSurface = AppColors.LightSurface,
+    inversePrimary = AppColors.LightOnPrimary,
     surfaceTint = Color.Transparent,
     error = AppColors.Black,
     onError = AppColors.White,
@@ -135,6 +140,11 @@ private val DarkColorScheme: ColorScheme = darkColorScheme(
     surfaceContainer = AppColors.DarkSurface,
     surfaceContainerHigh = AppColors.DarkSurface,
     surfaceContainerHighest = AppColors.DarkSurface,
+    surfaceDim = AppColors.DarkBackground,
+    surfaceBright = AppColors.DarkSurface,
+    inverseSurface = AppColors.DarkTextPrimary,
+    inverseOnSurface = AppColors.DarkSurface,
+    inversePrimary = AppColors.DarkOnPrimary,
     surfaceTint = Color.Transparent,
     error = AppColors.White,
     onError = AppColors.Black,
@@ -328,7 +338,7 @@ fun UnfilterTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = unfilterTypography(isTamil = isTamil, textColor = colorScheme.onSurface),
+            typography = unfilterTypography(isTamil = isTamil),
             shapes = UnfilterShapes,
             content = content,
         )

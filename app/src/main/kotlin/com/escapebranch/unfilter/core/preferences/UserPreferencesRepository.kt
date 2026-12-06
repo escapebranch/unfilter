@@ -13,8 +13,12 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.escapebranch.unfilter.core.theme.AppThemeMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -27,6 +31,8 @@ class UserPreferencesRepository @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     private val dataStore = context.userPrefsDataStore
+    private val migrationMutex = Mutex()
+    private val optimisticThemeMode = MutableStateFlow<AppThemeMode?>(null)
 
     object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -44,11 +50,14 @@ class UserPreferencesRepository @Inject constructor(
         val USAGE_SNAPSHOTS = stringPreferencesKey("usage_stats_snapshots")
         val USAGE_LAST_SYNC = stringPreferencesKey("usage_stats_last_sync")
         val USAGE_TRACKING_START = stringPreferencesKey("usage_stats_tracking_start")
-        val FLUTTER_MIGRATED = booleanPreferencesKey("flutter_prefs_migrated_v1")
+        val FLUTTER_MIGRATED_V2 = booleanPreferencesKey("flutter_prefs_migrated_v2")
     }
 
-    val themeModeFlow: Flow<AppThemeMode> = dataStore.data.map { prefs ->
-        AppThemeMode.fromPref(prefs[Keys.THEME_MODE])
+    val themeModeFlow: Flow<AppThemeMode> = combine(
+        dataStore.data.map { prefs -> AppThemeMode.fromPref(prefs[Keys.THEME_MODE]) },
+        optimisticThemeMode,
+    ) { persisted, optimistic ->
+        optimistic ?: persisted
     }
 
     val localeCodeFlow: Flow<String?> = dataStore.data.map { prefs ->
@@ -60,6 +69,7 @@ class UserPreferencesRepository @Inject constructor(
     }
 
     suspend fun setThemeMode(mode: AppThemeMode) {
+        optimisticThemeMode.value = mode
         dataStore.edit { it[Keys.THEME_MODE] = mode.prefValue }
     }
 
@@ -95,16 +105,16 @@ class UserPreferencesRepository @Inject constructor(
      * Migrates preferences stored by the previous Flutter version (`FlutterSharedPreferences`)
      * so existing users keep their theme, language, onboarding state, and usage history.
      */
-    suspend fun migrateFromFlutterIfNeeded() {
-        val alreadyMigrated = dataStore.data.first()[Keys.FLUTTER_MIGRATED] == true
-        if (alreadyMigrated) return
+    suspend fun migrateFromFlutterIfNeeded() = migrationMutex.withLock {
+        val alreadyMigrated = dataStore.data.first()[Keys.FLUTTER_MIGRATED_V2] == true
+        if (alreadyMigrated) return@withLock
 
         val legacy: SharedPreferences =
             context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val all = legacy.all
         if (all.isEmpty()) {
-            dataStore.edit { it[Keys.FLUTTER_MIGRATED] = true }
-            return
+            dataStore.edit { it[Keys.FLUTTER_MIGRATED_V2] = true }
+            return@withLock
         }
 
         fun getLegacyString(name: String): String? = all["flutter.$name"] as? String
@@ -112,26 +122,33 @@ class UserPreferencesRepository @Inject constructor(
         fun getLegacyLong(name: String): Long? = (all["flutter.$name"] as? Number)?.toLong()
 
         dataStore.edit { prefs ->
-            getLegacyString("theme_mode")?.let { prefs[Keys.THEME_MODE] = it }
-            getLegacyString("app_locale_code")?.let { prefs[Keys.LOCALE_CODE] = it }
-            getLegacyBool("onboarding_completed")?.let { prefs[Keys.ONBOARDING_COMPLETED] = it }
-            getLegacyLong("smart_scan_app_open_count")?.let { prefs[Keys.APP_OPEN_COUNT] = it.toInt() }
-            getLegacyLong("smart_scan_hint_dismissed_session")?.let {
-                prefs[Keys.SMART_SCAN_DISMISSED_SESSION] = it.toInt()
+            fun <T> setIfAbsent(key: Preferences.Key<T>, value: T?) {
+                if (value != null && prefs[key] == null) {
+                    prefs[key] = value
+                }
             }
-            getLegacyLong("automated_review_prompt_count")?.let {
-                prefs[Keys.AUTOMATED_REVIEW_PROMPT_COUNT] = it.toInt()
-            }
-            getLegacyLong("app_entry_count")?.let { prefs[Keys.APP_ENTRY_COUNT] = it.toInt() }
-            getLegacyBool("review_trigger_disabled")?.let { prefs[Keys.REVIEW_TRIGGER_DISABLED] = it }
-            getLegacyString("release_notes_cache_v1")?.let { prefs[Keys.RELEASE_NOTES_CACHE] = it }
-            getLegacyLong("release_notes_cache_ts_v1")?.let { prefs[Keys.RELEASE_NOTES_CACHE_TS] = it }
-            getLegacyLong("github_stars_cache_v1")?.let { prefs[Keys.GITHUB_STARS_CACHE] = it.toInt() }
-            getLegacyString("contributors_cache_v1")?.let { prefs[Keys.CONTRIBUTORS_CACHE] = it }
-            getLegacyString("usage_stats_snapshots")?.let { prefs[Keys.USAGE_SNAPSHOTS] = it }
-            getLegacyString("usage_stats_last_sync")?.let { prefs[Keys.USAGE_LAST_SYNC] = it }
-            getLegacyString("usage_stats_tracking_start")?.let { prefs[Keys.USAGE_TRACKING_START] = it }
-            prefs[Keys.FLUTTER_MIGRATED] = true
+
+            setIfAbsent(Keys.THEME_MODE, getLegacyString("theme_mode"))
+            setIfAbsent(Keys.LOCALE_CODE, getLegacyString("app_locale_code"))
+            setIfAbsent(Keys.ONBOARDING_COMPLETED, getLegacyBool("has_completed_onboarding"))
+            setIfAbsent(Keys.APP_OPEN_COUNT, getLegacyLong("app_open_count")?.toInt())
+            setIfAbsent(
+                Keys.SMART_SCAN_DISMISSED_SESSION,
+                getLegacyLong("smart_scan_hint_dismissed_session")?.toInt(),
+            )
+            setIfAbsent(
+                Keys.AUTOMATED_REVIEW_PROMPT_COUNT,
+                getLegacyLong("automated_review_prompt_count")?.toInt(),
+            )
+            setIfAbsent(Keys.APP_ENTRY_COUNT, getLegacyLong("app_entry_count")?.toInt())
+            setIfAbsent(Keys.REVIEW_TRIGGER_DISABLED, getLegacyBool("review_trigger_disabled"))
+            setIfAbsent(Keys.RELEASE_NOTES_CACHE, getLegacyString("release_notes_cache_v1"))
+            setIfAbsent(Keys.RELEASE_NOTES_CACHE_TS, getLegacyLong("release_notes_cache_ts_v1"))
+            setIfAbsent(Keys.GITHUB_STARS_CACHE, getLegacyLong("github_stars_cache")?.toInt())
+            setIfAbsent(Keys.USAGE_SNAPSHOTS, getLegacyString("usage_stats_snapshots_v2"))
+            setIfAbsent(Keys.USAGE_LAST_SYNC, getLegacyString("usage_last_sync_date"))
+            setIfAbsent(Keys.USAGE_TRACKING_START, getLegacyString("usage_tracking_start_date"))
+            prefs[Keys.FLUTTER_MIGRATED_V2] = true
         }
     }
 }

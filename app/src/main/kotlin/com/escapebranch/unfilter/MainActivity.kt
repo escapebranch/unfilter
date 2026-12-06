@@ -7,12 +7,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.os.LocaleListCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.escapebranch.unfilter.core.navigation.AppRoute
@@ -25,8 +27,11 @@ import com.escapebranch.unfilter.core.theme.UnfilterTheme
 import com.escapebranch.unfilter.core.version.ReviewService
 import com.escapebranch.unfilter.core.version.ReviewTriggerScenario
 import com.escapebranch.unfilter.engine.UpdateManager
+import com.escapebranch.unfilter.feature.analytics.domain.UsageStatsSyncService
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -41,6 +46,9 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var reviewService: ReviewService
 
+    @Inject
+    lateinit var usageStatsSyncService: UsageStatsSyncService
+
     private val immediateUpdateLauncher =
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
 
@@ -50,7 +58,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         var startRoute by mutableStateOf<AppRoute?>(null)
-        splashScreen.setKeepOnScreenCondition { startRoute == null }
+        var initialThemeLoaded by mutableStateOf(false)
+        splashScreen.setKeepOnScreenCondition { startRoute == null || !initialThemeLoaded }
 
         setContent {
             val themeMode by prefsRepository.themeModeFlow.collectAsStateWithLifecycle(
@@ -67,14 +76,30 @@ class MainActivity : AppCompatActivity() {
             }
 
             LaunchedEffect(Unit) {
+                prefsRepository.migrateFromFlutterIfNeeded()
                 val onboarded = prefsRepository.onboardingCompletedFlow.first()
+                prefsRepository.themeModeFlow.first()
+                val savedLocale = prefsRepository.localeCodeFlow.first()
+                if (!savedLocale.isNullOrBlank() && AppCompatDelegate.getApplicationLocales().isEmpty) {
+                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(savedLocale))
+                }
+                initialThemeLoaded = true
                 startRoute = if (onboarded) AppRoute.Home else AppRoute.Onboarding
                 if (onboarded) {
                     reviewService.requestReviewTrigger(ReviewTriggerScenario.APP_ENTRY, this@MainActivity)
                 }
+                launch(Dispatchers.IO) {
+                    runCatching {
+                        usageStatsSyncService.initializeTracking()
+                        usageStatsSyncService.syncUsageStats()
+                    }
+                }
             }
 
             DisposableEffect(isDark) {
+                window.decorView.setBackgroundColor(
+                    if (isDark) AndroidColor.BLACK else AndroidColor.WHITE,
+                )
                 enableEdgeToEdge(
                     statusBarStyle = if (isDark) {
                         SystemBarStyle.dark(AndroidColor.TRANSPARENT)
