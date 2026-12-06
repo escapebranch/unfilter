@@ -205,11 +205,13 @@ fun TopCountFilterButton(
             ),
         ) {
             listOf(5, 10, 20).forEach { count ->
+                val isSelected = count == currentCount
                 DropdownMenuItem(
                     text = {
                         Text(
                             text = "Top $count Apps",
-                            fontWeight = FontWeight.Normal,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
                     },
                     onClick = {

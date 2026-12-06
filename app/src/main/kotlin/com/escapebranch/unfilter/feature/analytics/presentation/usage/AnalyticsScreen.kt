@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -89,7 +90,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -146,16 +149,28 @@ fun AnalyticsScreen(
 
     fun triggerShare() {
         if (isSharing || uiState.topApps.isEmpty()) return
+        val topSix = uiState.topApps.take(6)
         scope.launch {
             isSharing = true
-            renderHiddenPoster = true
             try {
+                // Warm top 6 app icons synchronously before mounting & capturing off-screen poster
+                withContext(Dispatchers.IO) {
+                    topSix.forEach { app ->
+                        runCatching { viewModel.iconLoader.loadImageBitmap(app.packageName) }
+                    }
+                }
+                renderHiddenPoster = true
                 delay(140)
                 val bitmap = posterGraphicsLayer.toImageBitmap().asAndroidBitmap()
                 val file = withContext(Dispatchers.IO) {
                     saveUsagePosterBitmap(context, bitmap)
                 }
-                viewModel.sharePosterFile(file, shareViralText, activity)
+                val shared = viewModel.sharePosterFile(file, shareViralText, activity)
+                if (!shared) {
+                    snackbarHostState.showSnackbar(
+                        message = shareFailedFormat.replace("%s", "No share handler available"),
+                    )
+                }
             } catch (e: Exception) {
                 snackbarHostState.showSnackbar(
                     message = shareFailedFormat.replace("%s", e.message ?: "Error"),
@@ -172,10 +187,11 @@ fun AnalyticsScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        // Hidden poster rendered behind the opaque main UI layer only during share capture
+        // Unbounded offscreen poster container so recording never clips on phones < 400dp wide
         if (renderHiddenPoster && uiState.topApps.isNotEmpty()) {
             Box(
                 modifier = Modifier
+                    .wrapContentSize(align = Alignment.TopStart, unbounded = true)
                     .zIndex(0f)
                     .drawWithContent {
                         posterGraphicsLayer.record {
@@ -205,7 +221,7 @@ fun AnalyticsScreen(
         ) {
             Box(modifier = Modifier.fillMaxSize().hazeSource(state = hazeState)) {
             when {
-                uiState.isLoading || (uiState.isRangeLoading && uiState.topApps.isEmpty() && uiState.selectedRange != UsageTimeRange.ALL) -> {
+                uiState.isLoading || (uiState.isRangeLoading && uiState.selectedRange != UsageTimeRange.ALL) -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
                     }
@@ -445,10 +461,13 @@ fun AnalyticsScreen(
     }
 
     if (showDatePicker) {
+        val todayLocal = remember { LocalDate.now() }
         val pickerState = rememberDateRangePickerState(
             selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-                    utcTimeMillis <= System.currentTimeMillis()
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    val picked = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate()
+                    return picked.year >= 2020 && !picked.isAfter(todayLocal)
+                }
             },
         )
         DatePickerDialog(
@@ -533,14 +552,20 @@ private fun TrackedPeriodBanner(
             }
         }
         AnimatedVisibility(visible = hasDataGap, enter = fadeIn(), exit = fadeOut()) {
-            Icon(
-                imageVector = Icons.Outlined.Info,
-                contentDescription = stringResource(R.string.historical_data_cleared),
-                tint = MaterialTheme.colorScheme.tertiary,
+            Box(
                 modifier = Modifier
-                    .size(18.dp)
+                    .size(36.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
                     .clickable(onClick = onGapClick),
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Info,
+                    contentDescription = stringResource(R.string.historical_data_cleared),
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }

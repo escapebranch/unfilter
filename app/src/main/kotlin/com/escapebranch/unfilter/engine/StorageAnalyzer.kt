@@ -33,8 +33,9 @@ class StorageAnalyzer @Inject constructor(
     }
 
     suspend fun analyze(packageName: String, detailed: Boolean = false): StorageBreakdown {
+        val cacheKey = "$packageName:$detailed"
         synchronized(cache) {
-            val cached = cache[packageName]
+            val cached = cache[cacheKey]
             if (cached != null && cached.isValid()) {
                 return cached.breakdown
             }
@@ -44,7 +45,7 @@ class StorageAnalyzer @Inject constructor(
             withTimeout(PER_APP_TIMEOUT_MS) {
                 val breakdown = if (detailed) analyzeDetailed(packageName) else analyzeBasic(packageName)
                 synchronized(cache) {
-                    cache[packageName] = CachedBreakdown(breakdown)
+                    cache[cacheKey] = CachedBreakdown(breakdown)
                 }
                 breakdown
             }

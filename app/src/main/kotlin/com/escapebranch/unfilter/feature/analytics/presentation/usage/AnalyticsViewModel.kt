@@ -16,19 +16,43 @@ import com.escapebranch.unfilter.feature.apps.data.AppsState
 import com.escapebranch.unfilter.feature.apps.data.DeviceAppsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import javax.inject.Inject
+
+data class CustomDateRangeWindow(
+    val startMillis: Long,
+    val endMillis: Long,
+    val windowDays: Int,
+)
+
+fun resolveCustomDateRangeWindow(
+    utcStartMillis: Long,
+    utcEndMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): CustomDateRangeWindow {
+    val rawStart = Instant.ofEpochMilli(utcStartMillis).atZone(ZoneOffset.UTC).toLocalDate()
+    val rawEnd = Instant.ofEpochMilli(utcEndMillis).atZone(ZoneOffset.UTC).toLocalDate()
+    val (startDate, endDate) = if (rawEnd.isBefore(rawStart)) rawEnd to rawStart else rawStart to rawEnd
+    val startMillis = startDate.atStartOfDay(zone).toInstant().toEpochMilli()
+    val endMillis = endDate.atTime(LocalTime.MAX).atZone(zone).toInstant().toEpochMilli()
+    val days = (ChronoUnit.DAYS.between(startDate, endDate).toInt() + 1).coerceAtLeast(1)
+    return CustomDateRangeWindow(startMillis = startMillis, endMillis = endMillis, windowDays = days)
+}
 
 enum class UsageTimeRange(val label: String, val windowDays: Int?) {
     ALL("All", null),
@@ -82,14 +106,16 @@ class AnalyticsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AnalyticsUiState())
     val uiState: StateFlow<AnalyticsUiState> = _uiState.asStateFlow()
 
+    @Volatile
     private var cachedInstalledApps: List<DeviceApp> = emptyList()
+    private var computeJob: Job? = null
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
             syncService.initializeTracking()
             syncService.syncUsageStats()
             if (cachedInstalledApps.isNotEmpty()) {
-                computeStatsAndSlice()
+                scheduleComputeStats()
             }
         }
 
@@ -108,7 +134,7 @@ class AnalyticsViewModel @Inject constructor(
                     }
                     is AppsState.Data -> {
                         cachedInstalledApps = state.apps
-                        computeStatsAndSlice()
+                        scheduleComputeStats()
                     }
                 }
             }
@@ -117,7 +143,14 @@ class AnalyticsViewModel @Inject constructor(
 
     fun refreshPermission() {
         val granted = appsRepository.checkUsagePermission()
+        val previouslyGranted = _uiState.value.hasUsagePermission
         _uiState.update { it.copy(hasUsagePermission = granted) }
+        if (!previouslyGranted && granted) {
+            viewModelScope.launch(Dispatchers.IO) {
+                syncService.syncUsageStats()
+                scheduleComputeStats()
+            }
+        }
     }
 
     fun requestUsagePermission() {
@@ -132,28 +165,28 @@ class AnalyticsViewModel @Inject constructor(
                 isRangeLoading = true,
             )
         }
-        viewModelScope.launch { computeStatsAndSlice() }
+        scheduleComputeStats()
     }
 
     fun setCustomDateRange(startMillis: Long, endMillis: Long) {
-        val zone = ZoneId.systemDefault()
-        val endOfDayMillis = Instant.ofEpochMilli(endMillis)
-            .atZone(zone)
-            .toLocalDate()
-            .atTime(LocalTime.MAX)
-            .atZone(zone)
-            .toInstant()
-            .toEpochMilli()
+        val resolved = resolveCustomDateRangeWindow(startMillis, endMillis)
         _uiState.update {
             it.copy(
                 selectedRange = UsageTimeRange.CUSTOM,
-                customStartMillis = startMillis,
-                customEndMillis = endOfDayMillis,
+                customStartMillis = resolved.startMillis,
+                customEndMillis = resolved.endMillis,
                 touchedIndex = -1,
                 isRangeLoading = true,
             )
         }
-        viewModelScope.launch { computeStatsAndSlice() }
+        scheduleComputeStats()
+    }
+
+    private fun scheduleComputeStats() {
+        computeJob?.cancel()
+        computeJob = viewModelScope.launch(Dispatchers.IO) {
+            computeStatsAndSlice()
+        }
     }
 
     fun onSearchQueryChanged(query: String) {
@@ -170,7 +203,7 @@ class AnalyticsViewModel @Inject constructor(
         _uiState.update { it.copy(touchedIndex = index) }
     }
 
-    private suspend fun computeStatsAndSlice() {
+    private suspend fun computeStatsAndSlice() = withContext(Dispatchers.IO) {
         val stateSnapshot = _uiState.value
         val apps = cachedInstalledApps
         val range = stateSnapshot.selectedRange
@@ -296,8 +329,10 @@ class AnalyticsViewModel @Inject constructor(
     ): Triple<Long, Long, Int> {
         val now = System.currentTimeMillis()
         if (range == UsageTimeRange.CUSTOM && customStart != null && customEnd != null) {
-            val days = (((customEnd - customStart) / (24L * 60L * 60L * 1000L)).toInt() + 1)
-                .coerceAtLeast(1)
+            val zone = ZoneId.systemDefault()
+            val startDate = Instant.ofEpochMilli(customStart).atZone(zone).toLocalDate()
+            val endDate = Instant.ofEpochMilli(customEnd).atZone(zone).toLocalDate()
+            val days = (ChronoUnit.DAYS.between(startDate, endDate).toInt() + 1).coerceAtLeast(1)
             return Triple(customStart, customEnd, days)
         }
         val windowDays = range.windowDays ?: 1
@@ -331,14 +366,17 @@ class AnalyticsViewModel @Inject constructor(
         return aggregationService.formatTrackedPeriod(trackedMillis)
     }
 
-    fun sharePosterFile(file: File, shareText: String, activity: Activity?) {
-        actionsManager.shareFile(
+    fun sharePosterFile(file: File, shareText: String, activity: Activity?): Boolean {
+        val shared = actionsManager.shareFile(
             file = file,
             mimeType = "image/png",
             text = shareText,
         )
-        viewModelScope.launch {
-            reviewService.requestReviewTrigger(ReviewTriggerScenario.SHARE_USAGE_STATISTICS, activity)
+        if (shared) {
+            viewModelScope.launch {
+                reviewService.requestReviewTrigger(ReviewTriggerScenario.SHARE_USAGE_STATISTICS, activity)
+            }
         }
+        return shared
     }
 }

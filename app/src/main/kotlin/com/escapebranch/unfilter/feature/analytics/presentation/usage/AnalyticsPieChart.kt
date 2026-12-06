@@ -33,6 +33,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -180,6 +181,9 @@ fun AnalyticsPieChart(
     val outerHitRadiusPx = with(density) { (centerSpaceRadius + touchedSectionWidth + 16.dp).toPx() }
     val showBadges = apps.size <= 25
 
+    val currentTouchedIndex by rememberUpdatedState(touchedIndex)
+    val currentOnSectionTouched by rememberUpdatedState(onSectionTouched)
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -189,7 +193,7 @@ fun AnalyticsPieChart(
         Box(
             modifier = Modifier
                 .size(chartSize)
-                .pointerInput(slices, touchedIndex) {
+                .pointerInput(slices) {
                     fun hitTest(pos: Offset): Int? {
                         val cx = size.width / 2f
                         val cy = size.height / 2f
@@ -204,22 +208,24 @@ fun AnalyticsPieChart(
                     }
 
                     awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val down = awaitFirstDown(requireUnconsumed = true)
                         var didMove = false
                         val startHit = hitTest(down.position)
-                        if (startHit != null && startHit != touchedIndex) {
-                            onSectionTouched(startHit)
-                        } else if (startHit == null && touchedIndex != -1) {
-                            onSectionTouched(-1)
+                        val initialTouched = currentTouchedIndex
+                        if (startHit != null && startHit != initialTouched) {
+                            currentOnSectionTouched(startHit)
+                        } else if (startHit == null && initialTouched != -1) {
+                            currentOnSectionTouched(-1)
                         }
 
                         var currentIdx = startHit ?: -1
                         while (true) {
                             val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull() ?: break
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull() ?: break
+                            if (change.isConsumed) break
                             if (!change.pressed) {
-                                if (!didMove && startHit != null && startHit == touchedIndex) {
-                                    onSectionTouched(-1)
+                                if (!didMove && startHit != null && startHit == initialTouched) {
+                                    currentOnSectionTouched(-1)
                                 }
                                 break
                             }
@@ -230,7 +236,7 @@ fun AnalyticsPieChart(
                                 val movedHit = hitTest(change.position)
                                 if (movedHit != null && movedHit != currentIdx) {
                                     currentIdx = movedHit
-                                    onSectionTouched(movedHit)
+                                    currentOnSectionTouched(movedHit)
                                 }
                             }
                         }

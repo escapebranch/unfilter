@@ -133,15 +133,16 @@ fun UsageAppItem(
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.10f else 0.08f),
-                    ),
-            ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.10f else 0.08f),
+                        ),
+                )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(animatedPercent)

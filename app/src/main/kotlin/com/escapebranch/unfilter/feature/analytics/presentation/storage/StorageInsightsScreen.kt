@@ -206,7 +206,7 @@ fun StorageInsightsScreen(
                             app = app,
                             iconLoader = viewModel.iconLoader,
                             percent = percent,
-                            isTouched = index == uiState.touchedIndex,
+                            isTouched = index == uiState.touchedIndex && index < uiState.topAppsForChart.size,
                             onClick = { onAppClick(app.packageName, app.appName) },
                             onLongClick = {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
