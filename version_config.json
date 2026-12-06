@@ -1,24 +1,25 @@
 {
-  "latest_native_version": "1.7.0+19",
+  "latest_native_version": "2.0.0+20",
   "min_supported_native_version": "1.0.0+1",
   "release_page_url": "https://github.com/r4khul/unfilter/releases",
   "apk_direct_download_url": "https://github.com/r4khul/unfilter/releases/latest/download/UnFilter_universal.apk",
   "apk_per_abi_urls": {
-    "arm64-v8a": "https://github.com/r4khul/unfilter/releases/latest/download/UnFilter_arm64-v8a.apk",
-    "armeabi-v7a": "https://github.com/r4khul/unfilter/releases/latest/download/UnFilter_armeabi-v7a.apk",
-    "x86_64": "https://github.com/r4khul/unfilter/releases/latest/download/UnFilter_x86_64.apk"
+    "arm64-v8a": "https://github.com/r4khul/unfilter/releases/latest/download/UnFilter_universal.apk",
+    "armeabi-v7a": "https://github.com/r4khul/unfilter/releases/latest/download/UnFilter_universal.apk",
+    "x86_64": "https://github.com/r4khul/unfilter/releases/latest/download/UnFilter_universal.apk"
   },
-  "use_per_abi": true,
-  "release_notes": "v1.7.0+19: Introduced Smart Scan Intimation Popover with seamless vector pointers, session-based scheduling, German localizations, and performance optimizations.",
+  "use_per_abi": false,
+  "release_notes": "v2.0.0+20: Native Kotlin & Jetpack Compose rewrite with 16 KB page alignment, seamless PixelCopy theme & navigation transitions, frosted glass overlays, and full upgrade preservation.",
   "force_update": false,
   "features": [
-    "Smart Scan Intimation Popover below Scan button for quick app updates.",
-    "Seamless single-path vector popover bubble with dynamic sub-pixel button alignment.",
-    "Smart session scheduling: intimates on 2nd, 4th, and 8th app launches.",
-    "Added complete German (de) language translation."
+    "Rebuilt natively in Kotlin & Jetpack Compose for faster cold starts, smaller binary size, and 16 KB Android page-size compatibility.",
+    "Seamless PixelCopy circular wave theme transitions and interactive frosted-glass surfaces.",
+    "Improved Task Manager, Sensor Diagnostics live charts, and customizable Share Cards.",
+    "Automatic upgrade preservation for theme, language, onboarding, and local usage snapshots."
   ],
   "fixes": [
-    "Isolated popover animations with RepaintBoundary for smooth 60+ FPS on low-power devices.",
-    "Synchronized multi-language localizations across all supported locales."
+    "Fixed custom analytics date ranges across all timezones and unclipped poster sharing.",
+    "Fixed step and body sensor runtime permission prompts and opaque URI deeplink parsing.",
+    "Hardened crash recovery log snapshots and eliminated UI animation shadows and clipping."
   ]
 }

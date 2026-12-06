@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/github/downloads/r4khul/unfilter/total?style=for-the-badge&logo=android&label=Downloads&color=3DDC84" alt="Total Downloads"/>
 </a>
 <a href="https://github.com/r4khul/unfilter/releases/latest">
-  <img src="https://img.shields.io/github/v/release/r4khul/unfilter?style=for-the-badge&logo=flutter&logoColor=white&label=Latest&color=007AFF" alt="Latest Version"/>
+  <img src="https://img.shields.io/github/v/release/r4khul/unfilter?style=for-the-badge&logo=kotlin&logoColor=white&label=Latest&color=007AFF" alt="Latest Version"/>
 </a>
 <a href="https://github.com/r4khul/unfilter/stargazers">
   <img src="https://img.shields.io/github/stars/r4khul/unfilter?style=for-the-badge&logo=github&color=FFD700" alt="Stars"/>
@@ -24,19 +24,18 @@
 
 </div>
 
-Unfilter is an on-device app intelligence tool for understanding what runs on your phone.
+Unfilter is an on-device Android app intelligence tool for understanding what runs on your phone—built natively in **Kotlin** and **Jetpack Compose**.
 
-It fingerprints installed apps using framework signals, native clues, and shared libraries, then pairs that with usage, storage, and system insights.
+It fingerprints installed apps using framework signals, APK inspection, and native shared libraries, then pairs that with usage analytics, storage breakdowns, live process telemetry, and hardware sensor streams.
 
 ## What It Does
 
-- **App Fingerprinting**: Surfaces the frameworks, engines, and native signals hiding inside installed apps.
-- **Dev-Friendly Insight**: Gives you a quick read on what an app is made of, without making it feel like a lab report.
-- **Task Manager**: Real-time view of active processes and memory usage.
-- **Storage & Usage**: Detailed analysis of app size, cache, and daily screen time.
-- **System Info**: Overview of device sensor data, battery health, and hardware specs.
-- **Private by Design**: Everything runs locally on your device.
-- **Fun to Explore**: A polished UI that makes poking around feel lightweight instead of dry.
+- **App Fingerprinting**: Surfaces Flutter, React Native, Kotlin, Jetpack Compose, Unity, Godot, Xamarin, Capacitor, Ionic, Cordova, and native C/C++ libraries hiding inside installed apps.
+- **Deep APK Insights**: Inspects components, permissions, split APKs, signing digests, and framework version clues locally.
+- **Task Manager & Battery Impact**: Live CPU/RAM telemetry, per-process CPU sparklines, and background battery wake analysis.
+- **Storage & Usage Analytics**: App-level code/data/cache/media breakdowns, tracked screen-time history, and shareable dark-mode cards.
+- **Sensor Diagnostics & Deep Link Tester**: Real-time Canvas sensor charts, hardware specs, and URI intent testing.
+- **Private by Design**: Zero trackers and zero ad SDKs. Analysis runs on-device.
 
 ## Gallery
 
@@ -55,25 +54,26 @@ It fingerprints installed apps using framework signals, native clues, and shared
 
 ![How to Install](docs/readme/how-to-install.png)
 
-## Download
-
-Get the latest APK from the releases section.
-
 ## Development
 
-To set up the project locally and build from source:
+Requires **JDK 17** and Android SDK (API 36).
 
 1. **Clone the repository**:
    ```bash
    git clone https://github.com/r4khul/unfilter.git
    ```
-2. **Install dependencies**:
+2. **Run unit tests and Android lint**:
    ```bash
-   flutter pub get
+   ./gradlew :app:testDebugUnitTest :app:lintDebug
    ```
-3. **Run the app**:
+3. **Build Debug or Release APK**:
    ```bash
-   flutter run
+   ./gradlew :app:assembleDebug
+   ./gradlew :app:assembleRelease
+   ```
+4. **Install on a connected device**:
+   ```bash
+   ./gradlew :app:installDebug
    ```
 
 For more detailed instructions, check the [Contributing Guide](CONTRIBUTING.md).

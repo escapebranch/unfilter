@@ -1,58 +1,52 @@
 # Agent Contribution Guide (AGENTS.md)
 
-This document defines how an AI Agent should write code for the **UnFilter** project. We prioritize **technical integrity**, **architectural purity**, and **UI/UX excellence**.
+This document defines engineering standards for **UnFilter** (native Android Kotlin + Jetpack Compose). We prioritize **technical integrity**, **architectural clarity**, and **UI/UX excellence**.
 
 ---
 
-## 1. Coding Standards (The "Principal" Way)
+## 1. Architecture & Coding Standards
 
 ### 1.1 Declarative & Immutable
-- Prefer `final` and `const` everywhere.
-- Use **Riverpod** for all state management. Avoid `setState` unless the state is purely local to a single widget (e.g., a toggle).
-- Data models must extend `Equatable` for efficient rebuilds.
+- Use **Kotlin**, **Jetpack Compose (Material 3)**, **Hilt**, and **Coroutines / StateFlow**.
+- Keep UI state immutable (`@Immutable` data classes / sealed interfaces exposed via `StateFlow`).
+- Keep Compose screen logic thin; push business state, async work, and caching into `@HiltViewModel` and `@Singleton` repositories/engines.
+- Respect `minSdk = 24`: avoid `java.time.*` APIs unless core library desugaring is added; prefer epoch millis, `Calendar`, and `SimpleDateFormat`.
 
-### 1.2 Surgical Precision
-- When using the `replace` tool, provide enough context to ensure the edit is unambiguous.
-- Do not perform "cleanup" or refactoring of unrelated code unless explicitly requested.
-- Always check for existing patterns in `lib/common/widgets` or `lib/core/services` before implementing a new utility.
+### 1.2 Directory Layout (`app/src/main/kotlin/com/escapebranch/unfilter/`)
+- `engine/`: Android system & binary inspection engines (`AppRepository`, `StackDetector`, `DeepAnalyzer`, `UsageManager`, `StorageAnalyzer`, `ProcessManager`, `BatteryAnalyzer`, `SystemDetailReader`, `SensorDiagnosticsManager`, `UpdateManager`, `AppActionsManager`, `AppIconLoader`).
+- `core/`: App-wide design tokens & Compose theme (`theme/`), DataStore preferences (`preferences/`), logging (`logging/`), connectivity, release notes & Play review (`version/`), Type-Safe Navigation (`navigation/`), shared UI components (`ui/`), and process-isolated crash recovery (`crash/`).
+- `feature/*`: Self-contained vertical slices (`onboarding`, `scan`, `home`, `search`, `apps`, `analytics`, `taskmanager`, `sensors`, `info`, `language`).
 
 ### 1.3 Professional Logging
-- **NEVER** use emojis or icons in `debugPrint` or production logs.
+- **NEVER** use emojis or icons in `LoggingService` or logcat output.
 - Follow the format: `[FeatureName] LEVEL: Message`.
-- Use the `LoggingService` methods: `info()`, `debug()`, `error()`.
+- Use `LoggingService.info()`, `LoggingService.debug()`, and `LoggingService.error()`.
 
 ---
 
 ## 2. UI/UX Compliance
 
 ### 2.1 The "UnFilter Look"
-- Check `DESIGN.md` before creating any UI.
-- Use **UncutSans** for everything. Ensure the font is explicitly applied in component themes.
-- Respect the **Tamil Typography Scaling** logic in `AppTheme.getTheme()`.
+- Check `DESIGN.md` before creating any UI: monochrome black/white surface hierarchy, zero-elevation bordered cards, subtle opacity steps, and haptic feedback on primary actions.
+- Use **UncutSans** (`res/font/uncut_sans_variable.ttf`) across all typography styles.
+- Preserve **Tamil typography scaling** (`0.60`/`0.70`/`0.75`/`0.80` factors) in `UnfilterTheme`.
 
-### 2.2 Pro-Grade Interactions
-- **Selection Mode**: If implementing a list, support multi-select with a long-press (see `ViewLogsPage`).
-- **Empty States**: Every list must have a `_buildEmptyState` widget with a relevant icon and descriptive text.
-- **Platform Native**: Use `SystemNavigator.pop()` or `BackButton()` where appropriate to feel native to Android.
+### 2.2 Interactions & Icons
+- Load app icons directly through `AppIconImage(packageName, iconLoader)` backed by `AppIconLoader`'s bitmap `LruCache`—do not serialize icon byte arrays across layers.
+- Prefer `Icons.AutoMirrored.Rounded.*` over deprecated directional icons.
+- Support multi-select long-press on log/list views where appropriate and provide clear empty states on every list.
 
 ---
 
-## 3. Reliability & Validation
+## 3. Reliability & Verification
 
 ### 3.1 Crash Protection
-- Any operation involving file I/O, network, or Native Channels **must** be wrapped in `try-catch` with a fallback state.
-- Use `AsyncValue.guard` in Riverpod Notifiers to catch errors automatically.
+- Wrap all file I/O, network calls, package queries, `/proc` reads, and sensor registrations in `try-catch` with safe fallback states.
+- Keep `CrashRecoveryActivity` (`:crash_recovery` process) free of Hilt/DI initialization so it renders reliably even if startup fails.
 
-### 3.2 Global Stability
-- Do not modify `main.dart`'s `runZonedGuarded` logic unless you are specifically improving the crash recovery system.
-- Ensure the `CrashRecoveryScreen` remains "provider-independent" so it can render even if the app's state providers are broken.
-
----
-
-## 4. Finality & Definition of Done
-
-A task is only complete when:
-1. The logic is verified (tests or successful repository runs).
-2. The UI is pixel-perfect and follows `DESIGN.md`.
-3. The code is documented and committed in logical groups.
-4. Emojis/icons are removed from all technical outputs.
+### 3.2 Definition of Done
+Before committing any change, verify cleanly with Java 17:
+```bash
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain
+```
+All tests, lint checks, and debug/release builds (including R8 shrinking/obfuscation) must succeed with exit code `0`.

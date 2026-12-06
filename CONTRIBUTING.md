@@ -32,39 +32,40 @@ Writing test cases is also a really great contribution. Whether adding unit test
 
 Unsure where to begin contributing to UnFilter? You can start by looking through these `good first issue` and `help wanted` issues:
 
-- [Good First Issues](https://github.com/r4khul/findstack/labels/good%20first%20issue) - issues which should only require a few lines of code, and a test or two.
-- [Help Wanted](https://github.com/r4khul/findstack/labels/help%20wanted) - issues which should be a bit more involved than `good first issue`.
+- [Good First Issues](https://github.com/escapebranch/unfilter/labels/good%20first%20issue) - issues which should only require a few lines of code, and a test or two.
+- [Help Wanted](https://github.com/escapebranch/unfilter/labels/help%20wanted) - issues which should be a bit more involved than `good first issue`.
 
 ## Development Setup
+
+Requires **JDK 17** and **Android SDK (compileSdk 36)**.
 
 1. **Fork and Clone** the repository.
 
    ```bash
-   git clone https://github.com/YOUR-USERNAME/findstack.git
-   cd findstack
+   git clone https://github.com/YOUR-USERNAME/unfilter.git
+   cd unfilter
    ```
 
-2. **Install Dependencies**
+2. **Run Unit Tests & Android Lint**
 
    ```bash
-   flutter pub get
+   ./gradlew :app:testDebugUnitTest :app:lintDebug
    ```
 
-3. **Run the App**
+3. **Build & Install the App**
+
    ```bash
-   flutter run
+   ./gradlew :app:assembleDebug
+   ./gradlew :app:installDebug
    ```
 
 ## Style Guide
 
-- We follow the [Effective Dart](https://dart.dev/guides/language/effective-dart) style guide.
-- Ensure your code is formatted before committing:
+- Follow standard Kotlin official style (`kotlin.code.style=official`) and Jetpack Compose best practices, plus the rules in [AGENTS.md](AGENTS.md) and [DESIGN.md](DESIGN.md).
+- Keep UI state immutable (`@Immutable`) in `@HiltViewModel` / `StateFlow` rather than embedding business logic in composables.
+- Run the full verification suite before opening a PR:
   ```bash
-  dart format .
-  ```
-- Run the analyzer to catch any issues:
-  ```bash
-  flutter analyze
+  ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain
   ```
 
 ## Pull Request Process
