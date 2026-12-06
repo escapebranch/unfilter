@@ -7,8 +7,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -168,26 +168,18 @@ fun UsageChart(
                 .weight(1f)
                 .fillMaxWidth()
                 .pointerInput(chartPoints) {
-                    detectTapGestures(
-                        onPress = { offset ->
-                            val idx = indexFromX(offset.x, size.width.toFloat(), chartPoints.size)
-                            touchedIndex = idx
-                            tryAwaitRelease()
-                            touchedIndex = null
-                        },
-                    )
-                }
-                .pointerInput(chartPoints) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { offset ->
-                            touchedIndex = indexFromX(offset.x, size.width.toFloat(), chartPoints.size)
-                        },
-                        onHorizontalDrag = { change, _ ->
-                            touchedIndex = indexFromX(change.position.x, size.width.toFloat(), chartPoints.size)
-                        },
-                        onDragEnd = { touchedIndex = null },
-                        onDragCancel = { touchedIndex = null },
-                    )
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        touchedIndex = indexFromX(down.position.x, size.width.toFloat(), chartPoints.size)
+                        do {
+                            val event = awaitPointerEvent()
+                            val pointer = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull()
+                            if (pointer != null && pointer.pressed) {
+                                touchedIndex = indexFromX(pointer.position.x, size.width.toFloat(), chartPoints.size)
+                            }
+                        } while (event.changes.any { it.pressed })
+                        touchedIndex = null
+                    }
                 },
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
@@ -313,7 +305,6 @@ fun UsageChart(
                     Text(
                         text = range,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             color = pillText,
                         ),

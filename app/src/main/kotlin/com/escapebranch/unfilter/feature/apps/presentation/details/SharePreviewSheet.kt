@@ -13,6 +13,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,7 +56,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -70,6 +74,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
@@ -82,6 +87,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -132,12 +138,21 @@ fun SharePreviewSheet(
     onShareError: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val isDark = LocalIsDarkTheme.current
     val hazeState = LocalHazeState.current
     var config by remember { mutableStateOf(ShareOptionsConfig()) }
     var isSharing by remember { mutableStateOf(false) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
     val posterGraphicsLayer = rememberGraphicsLayer()
+
+    LaunchedEffect(visible) {
+        if (visible) {
+            config = ShareOptionsConfig()
+            dragOffsetY = 0f
+        }
+    }
 
     if (visible) {
         BackHandler(onBack = onDismiss)
@@ -145,8 +160,8 @@ fun SharePreviewSheet(
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(350, easing = AppMotion.EaseOutCubic)),
-        exit = fadeOut(tween(220)),
+        enter = fadeIn(tween(200, easing = AppMotion.EaseOut)),
+        exit = fadeOut(tween(200)),
     ) {
         val scrimColor = Color.Black.copy(alpha = 0.70f)
         Box(
@@ -169,14 +184,17 @@ fun SharePreviewSheet(
                 modifier = Modifier
                     .animateEnterExit(
                         enter = scaleIn(
-                            initialScale = 0.95f,
-                            animationSpec = tween(350, easing = AppMotion.EaseOutCubic),
+                            initialScale = 0.94f,
+                            transformOrigin = TransformOrigin(0.5f, 1f),
+                            animationSpec = tween(250, easing = AppMotion.EaseOutCubic),
                         ),
                         exit = scaleOut(
-                            targetScale = 0.95f,
-                            animationSpec = tween(220),
+                            targetScale = 0.94f,
+                            transformOrigin = TransformOrigin(0.5f, 1f),
+                            animationSpec = tween(200),
                         ),
                     )
+                    .offset { IntOffset(0, dragOffsetY.roundToInt()) }
                     .fillMaxWidth()
                     .fillMaxHeight(0.85f)
                     .background(MaterialTheme.colorScheme.background)
@@ -186,10 +204,26 @@ fun SharePreviewSheet(
                         onClick = {},
                     ),
             ) {
-            // Header
+            // Header with swipe-down-to-dismiss
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .pointerInput(Unit) {
+                        val dismissThresholdPx = with(density) { 120.dp.toPx() }
+                        detectVerticalDragGestures(
+                            onVerticalDrag = { _, dy ->
+                                dragOffsetY = (dragOffsetY + dy).coerceAtLeast(0f)
+                            },
+                            onDragEnd = {
+                                if (dragOffsetY > dismissThresholdPx) {
+                                    onDismiss()
+                                } else {
+                                    dragOffsetY = 0f
+                                }
+                            },
+                            onDragCancel = { dragOffsetY = 0f },
+                        )
+                    }
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -409,7 +443,7 @@ fun SharePreviewSheet(
             val btnBrush = if (isSharing) {
                 null
             } else {
-                Brush.linearGradient(
+                Brush.horizontalGradient(
                     if (isDark) listOf(Color(0xFFFFFFFF), Color(0xFFE8E8E8))
                     else listOf(Color(0xFF1A1A1A), Color(0xFF000000)),
                 )
@@ -451,15 +485,19 @@ fun SharePreviewSheet(
                                     val bitmap = posterGraphicsLayer.toImageBitmap().asAndroidBitmap()
                                     val file = savePosterBitmap(context, bitmap, app.packageName)
                                     val shareText = buildShareText(context, app, config)
-                                    onDismiss()
-                                    actionsManager.shareFile(
+                                    val shared = actionsManager.shareFile(
                                         file = file,
                                         mimeType = "image/png",
                                         text = shareText,
                                     )
-                                    onShareSuccess()
+                                    if (shared) {
+                                        onDismiss()
+                                        onShareSuccess()
+                                    } else {
+                                        onShareError(context.getString(R.string.share_failed_error, "No share handler available"))
+                                    }
                                 } catch (e: Exception) {
-                                    onShareError(e.message ?: "Share failed")
+                                    onShareError(context.getString(R.string.share_failed_error, e.message ?: "Unknown error"))
                                 } finally {
                                     isSharing = false
                                 }
@@ -669,7 +707,9 @@ private fun CustomizableSharePoster(
                 size = 64.dp,
                 cornerRadius = 16.dp,
                 fallbackInitial = app.appName,
-                fallbackColor = stackColor,
+                fallbackColor = textPrimary,
+                fallbackBgColor = cardBg,
+                fallbackFontSizeSp = 28f,
             )
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -879,5 +919,10 @@ private fun formatPosterInstaller(raw: String): String = when {
     raw.contains("oppo") -> "OPPO Store"
     raw.contains("vivo") -> "Vivo Store"
     raw.contains("packageinstaller") || raw.contains("shell") -> "Manual Install"
-    else -> raw.take(18)
+    else -> raw.split('.')
+        .lastOrNull()
+        .orEmpty()
+        .replace("installer", "", ignoreCase = true)
+        .ifBlank { raw }
+        .replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
 }

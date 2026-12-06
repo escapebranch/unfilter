@@ -619,6 +619,8 @@ fun AppIconImage(
     whiteBackdrop: Boolean = false,
     fallbackInitial: String? = null,
     fallbackColor: Color? = null,
+    fallbackBgColor: Color? = null,
+    fallbackFontSizeSp: Float? = null,
 ) {
     var bitmap by remember(packageName) {
         mutableStateOf<ImageBitmap?>(iconLoader.getCachedImageBitmap(packageName))
@@ -641,7 +643,7 @@ fun AppIconImage(
             .background(
                 when {
                     whiteBackdrop -> Color.White
-                    bitmap == null && fallbackInitial != null -> accentColor.copy(alpha = 0.1f)
+                    bitmap == null && fallbackInitial != null -> fallbackBgColor ?: accentColor.copy(alpha = 0.1f)
                     bitmap == null -> if (isDark) {
                         Color.White.copy(alpha = 0.08f)
                     } else {
@@ -666,7 +668,7 @@ fun AppIconImage(
                 text = fallbackInitial.take(1).uppercase(),
                 color = accentColor,
                 fontWeight = FontWeight.Bold,
-                fontSize = (size.value * 0.42f).sp,
+                fontSize = (fallbackFontSizeSp ?: (size.value * 0.42f)).sp,
             )
         } else {
             Icon(

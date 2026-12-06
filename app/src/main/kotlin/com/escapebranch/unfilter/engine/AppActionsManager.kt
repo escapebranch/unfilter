@@ -1,5 +1,6 @@
 package com.escapebranch.unfilter.engine
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -110,10 +111,12 @@ class AppActionsManager @Inject constructor(
                 putExtra(Intent.EXTRA_STREAM, uri)
                 if (!text.isNullOrEmpty()) putExtra(Intent.EXTRA_TEXT, text)
                 if (!subject.isNullOrEmpty()) putExtra(Intent.EXTRA_SUBJECT, subject)
+                clipData = ClipData.newRawUri("", uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             val chooser = Intent.createChooser(sendIntent, chooserTitle).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                clipData = ClipData.newRawUri("", uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(chooser)
             true

@@ -31,11 +31,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.IosShare
@@ -71,6 +73,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -146,26 +149,66 @@ fun AppDetailsScreen(
     ) { innerPadding ->
         when {
             appNotFound -> {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = stringResource(R.string.app_not_found),
-                            style = MaterialTheme.typography.titleMedium,
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ErrorOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(64.dp),
+                            tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = onBack) {
-                            Text(stringResource(R.string.common_go_back_label))
+                        Text(
+                            text = stringResource(R.string.app_not_found),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = viewModel.packageName,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Button(
+                            onClick = onBack,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.common_go_back_label), fontWeight = FontWeight.SemiBold)
                         }
                     }
+                    PremiumAppBar(
+                        title = viewModel.appName ?: viewModel.packageName,
+                        onBack = onBack,
+                        isFixed = true,
+                    )
                 }
             }
 
             app == null -> {
-                Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                    PremiumAppBar(
+                        title = viewModel.appName ?: viewModel.packageName,
+                        onBack = onBack,
+                        isFixed = true,
+                    )
                 }
             }
 
@@ -914,7 +957,7 @@ private fun NativeLibsSection(
                             imageVector = Icons.Rounded.SettingsSystemDaydream,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
@@ -964,7 +1007,7 @@ private fun NativeLibsSection(
                             text = lib,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.90f),
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.80f),
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1195,7 +1238,7 @@ private fun FrameworkInfoSheet(
                 Text(
                     text = info.description,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                         lineHeight = 21.sp,
                     ),
                 )
@@ -1204,7 +1247,7 @@ private fun FrameworkInfoSheet(
                     OutlinedButton(
                         onClick = { onOpenDocs(info.docsUrl) },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     ) {

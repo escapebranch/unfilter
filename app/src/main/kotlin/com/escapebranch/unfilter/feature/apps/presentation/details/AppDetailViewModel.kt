@@ -37,6 +37,7 @@ class AppDetailViewModel @Inject constructor(
 
     private val route = savedStateHandle.toRoute<AppRoute.AppDetails>()
     val packageName: String = route.packageName
+    val appName: String? = route.appName
 
     private val _app = MutableStateFlow<DeviceApp?>(appsRepository.getAppByPackage(packageName))
     val app: StateFlow<DeviceApp?> = _app.asStateFlow()

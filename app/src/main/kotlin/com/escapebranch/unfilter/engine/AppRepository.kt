@@ -120,6 +120,7 @@ class AppRepository @Inject constructor(
         var detailsFlags = 0
         if (includeDetails) {
             detailsFlags = PackageManager.GET_META_DATA or
+                PackageManager.GET_ACTIVITIES or
                 PackageManager.GET_PERMISSIONS or
                 PackageManager.GET_SERVICES or
                 PackageManager.GET_RECEIVERS or
@@ -282,6 +283,7 @@ class AppRepository @Inject constructor(
     fun getAppsDetails(packageNames: List<String>): List<DeviceApp> {
         val usageMap = usageManager.getUsageMap()
         val flags = PackageManager.GET_META_DATA or
+            PackageManager.GET_ACTIVITIES or
             PackageManager.GET_PERMISSIONS or
             PackageManager.GET_SERVICES or
             PackageManager.GET_RECEIVERS or
