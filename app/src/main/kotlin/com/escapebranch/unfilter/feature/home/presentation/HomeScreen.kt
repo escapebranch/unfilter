@@ -838,6 +838,7 @@ private fun HomeCollapsingHeader(
                             blurRadius = 8.dp,
                             offsetY = 2.dp,
                             cornerRadius = 30.dp,
+                            clipOutInterior = true,
                         )
                         .clip(RoundedCornerShape(30.dp))
                         .background(
@@ -849,7 +850,7 @@ private fun HomeCollapsingHeader(
                             shape = RoundedCornerShape(30.dp),
                         )
                         .clickable(onClick = onOpenScanOptions)
-                        .padding(horizontal = 17.dp, vertical = 9.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(

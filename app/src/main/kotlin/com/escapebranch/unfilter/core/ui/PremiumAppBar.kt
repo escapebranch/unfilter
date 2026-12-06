@@ -156,27 +156,25 @@ fun PremiumAppBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = statusTop + 8.dp, start = 16.dp, end = 16.dp, bottom = 24.dp),
+                    .padding(top = statusTop + 8.dp, start = 16.dp, end = 16.dp, bottom = 8.dp),
             ) {
                 Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(46.dp)
+                    .clip(pillShape)
+                    .glassBlur(
+                        hazeState = hazeState,
+                        blurRadius = 15.dp,
+                        backgroundColor = MaterialTheme.colorScheme.background,
+                    )
                     .softShadow(
                         color = Color.Black.copy(alpha = 0.05f),
                         blurRadius = 10.dp,
                         offsetY = 4.dp,
                         cornerRadius = 20.dp,
-                        clipOutInterior = true,
                     )
-                    .clip(pillShape)
-                    .glassEffect(
-                        hazeState = hazeState,
-                        tintColor = pillTint,
-                        blurRadius = 15.dp,
-                        backgroundColor = MaterialTheme.colorScheme.background,
-                        fallbackColor = pillFallback,
-                    )
+                    .background(if (hazeState != null) pillTint else pillFallback)
                     .border(
                         width = 1.dp,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),

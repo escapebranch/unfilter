@@ -127,6 +127,28 @@ fun Modifier.glassEffect(
 }
 
 /**
+ * Applies pure backdrop blur via Haze without a tint overlay so callers can sandwich
+ * Flutter-equivalent inner-clipped shadows between the blur and the translucent surface fill.
+ */
+fun Modifier.glassBlur(
+    hazeState: HazeState?,
+    blurRadius: Dp = 15.dp,
+    backgroundColor: Color = Color.Transparent,
+): Modifier = if (hazeState != null) {
+    this.hazeEffect(
+        state = hazeState,
+        style = HazeStyle(
+            backgroundColor = backgroundColor,
+            tint = HazeTint.Unspecified,
+            blurRadius = blurRadius,
+            noiseFactor = 0f,
+        ),
+    )
+} else {
+    this
+}
+
+/**
  * Draws a Flutter/Skia-equivalent BoxShadow beneath a composable without the harsh grey
  * edge artifacts of Material elevation shadows. When [clipOutInterior] is true, clips out
  * the interior rounded rect so translucent glass surfaces receive only the outer shadow.

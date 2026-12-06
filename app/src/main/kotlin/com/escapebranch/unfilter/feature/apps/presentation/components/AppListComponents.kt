@@ -75,7 +75,7 @@ import com.escapebranch.unfilter.core.ui.AppIconImage
 import com.escapebranch.unfilter.core.ui.LocalHazeState
 import com.escapebranch.unfilter.core.ui.ShimmerBox
 import com.escapebranch.unfilter.core.ui.StackVectorIcon
-import com.escapebranch.unfilter.core.ui.glassEffect
+import com.escapebranch.unfilter.core.ui.glassBlur
 import com.escapebranch.unfilter.core.ui.softShadow
 import com.escapebranch.unfilter.core.util.Formatters
 import com.escapebranch.unfilter.core.util.StackUtils
@@ -412,7 +412,12 @@ fun AppCountOverlayBadge(
     ) {
         Column(
             modifier = Modifier
-                .padding(end = 16.dp, top = 8.dp, bottom = 14.dp)
+                .clip(shape)
+                .glassBlur(
+                    hazeState = hazeState,
+                    blurRadius = 16.dp,
+                    backgroundColor = MaterialTheme.colorScheme.background,
+                )
                 .softShadow(
                     color = Color.Black.copy(alpha = 0.10f),
                     blurRadius = 10.dp,
@@ -420,14 +425,7 @@ fun AppCountOverlayBadge(
                     offsetY = 4.dp,
                     cornerRadius = 12.dp,
                 )
-                .clip(shape)
-                .glassEffect(
-                    hazeState = hazeState,
-                    tintColor = glassTint,
-                    blurRadius = 16.dp,
-                    backgroundColor = MaterialTheme.colorScheme.background,
-                    fallbackColor = fallbackBg,
-                )
+                .background(if (hazeState != null) glassTint else fallbackBg)
                 .drawBehind {
                     val r = 12.dp.toPx()
                     val strokePx = 1.dp.toPx()
