@@ -3,6 +3,8 @@ package com.escapebranch.unfilter.engine
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.BatteryManager
@@ -194,6 +196,26 @@ class BatteryAnalyzer @Inject constructor(
         }
 
     fun isBatteryCharging(): Boolean {
+        val batteryIntent = try {
+            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        } catch (_: Exception) {
+            null
+        }
+        if (batteryIntent != null) {
+            val status = batteryIntent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            val plugged = batteryIntent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+            if (status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                status == BatteryManager.BATTERY_STATUS_FULL ||
+                plugged != 0
+            ) {
+                return true
+            }
+            if (status == BatteryManager.BATTERY_STATUS_DISCHARGING ||
+                status == BatteryManager.BATTERY_STATUS_NOT_CHARGING
+            ) {
+                return false
+            }
+        }
         val bm = batteryManager ?: return false
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             bm.isCharging

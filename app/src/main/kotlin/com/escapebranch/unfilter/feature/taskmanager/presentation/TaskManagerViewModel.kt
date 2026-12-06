@@ -298,7 +298,7 @@ class TaskManagerViewModel @Inject constructor(
         val matches = HashMap<String, AndroidProcess>()
         for (app in apps) {
             val match = processes.firstOrNull { proc ->
-                proc.name.contains(app.packageName) || app.packageName.contains(proc.name)
+                proc.name == app.packageName || proc.name.startsWith("${app.packageName}:")
             }
             if (match != null) {
                 matches[app.packageName] = match

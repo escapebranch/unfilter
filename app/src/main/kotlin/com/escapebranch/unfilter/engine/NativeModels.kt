@@ -171,11 +171,19 @@ data class AndroidProcess(
 
     val formattedMemory: String
         get() {
-            val resValue = res.toLongOrNull() ?: 0L
+            val trimmed = res.trim().uppercase(java.util.Locale.US)
+            if (trimmed.isEmpty()) return "0 KB"
+            val unit = trimmed.last()
+            val kbValue: Double = when (unit) {
+                'G' -> (trimmed.dropLast(1).toDoubleOrNull() ?: 0.0) * 1024.0 * 1024.0
+                'M' -> (trimmed.dropLast(1).toDoubleOrNull() ?: 0.0) * 1024.0
+                'K' -> trimmed.dropLast(1).toDoubleOrNull() ?: 0.0
+                else -> trimmed.toDoubleOrNull() ?: 0.0
+            }
             return when {
-                resValue >= 1024L * 1024L -> String.format("%.1f GB", resValue / (1024.0 * 1024.0))
-                resValue >= 1024L -> String.format("%.1f MB", resValue / 1024.0)
-                else -> "$resValue KB"
+                kbValue >= 1024.0 * 1024.0 -> String.format(java.util.Locale.US, "%.1f GB", kbValue / (1024.0 * 1024.0))
+                kbValue >= 1024.0 -> String.format(java.util.Locale.US, "%.1f MB", kbValue / 1024.0)
+                else -> "${kbValue.toLong()} KB"
             }
         }
 

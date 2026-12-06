@@ -1,6 +1,7 @@
 package com.escapebranch.unfilter
 
 import android.Manifest
+import com.escapebranch.unfilter.engine.AndroidProcess
 import com.escapebranch.unfilter.engine.SensorDiagnosticsManager
 import com.escapebranch.unfilter.feature.analytics.presentation.usage.resolveCustomDateRangeWindow
 import com.escapebranch.unfilter.feature.info.parseDeeplinkComponents
@@ -100,5 +101,15 @@ class MigrationAndFeatureFixesTest {
             "Body Sensors",
             SensorDiagnosticsManager.permissionDisplayName(Manifest.permission.BODY_SENSORS),
         )
+    }
+
+    @Test
+    fun androidProcess_formattedMemory_parsesTopUnitsAndRawKb() {
+        assertEquals("333.0 MB", AndroidProcess(pid = "1", user = "u0_a1", name = "app", res = "333M").formattedMemory)
+        assertEquals("5.5 MB", AndroidProcess(pid = "2", user = "u0_a2", name = "app", res = "5.5M").formattedMemory)
+        assertEquals("1.2 GB", AndroidProcess(pid = "3", user = "u0_a3", name = "app", res = "1.2G").formattedMemory)
+        assertEquals("512 KB", AndroidProcess(pid = "4", user = "u0_a4", name = "app", res = "512K").formattedMemory)
+        assertEquals("2.0 MB", AndroidProcess(pid = "5", user = "u0_a5", name = "app", res = "2048").formattedMemory)
+        assertEquals("0 KB", AndroidProcess(pid = "6", user = "u0_a6", name = "app", res = "0").formattedMemory)
     }
 }
